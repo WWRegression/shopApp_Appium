@@ -953,6 +953,7 @@ export class MypageLocator {
         @content-desc = 'Kişisel Verilerin Yönetimi' or
         @content-desc = 'マーケティングに関する設定' or
         @content-desc = 'Gestão de dados pessoais' or
+        @content-desc = 'Gestionare date cu caracter personal' or
         contains(@content-desc, 'ניהול מידע אישי')
       ]`
     );

@@ -274,9 +274,11 @@ export class CheckoutPage extends BasePage {
   /** Reads every field of a form (key, required, value, visibility) in one browser call. */
   private async getFieldDescriptors(formTag: string): Promise<FieldDescriptor[]> {
     return driver.execute<FieldDescriptor[], [string]>((tag) => {
+      // Keep in sync with FIELD_SELECTOR_PARTS in checkout.locator.ts — index mismatch → wrong el in setInputValue
       const fieldSelector =
         "input[name]:not([type='checkbox']):not([type='radio']):not([disabled]), " +
-        "input[formcontrolname]:not([type='checkbox']), select[name], mat-select[name], mat-select[formcontrolname]";
+        "input[formcontrolname]:not([type='checkbox']), textarea[name], textarea[formcontrolname], " +
+        'select[name], mat-select[name], mat-select[formcontrolname]';
 
       const form = document.querySelector(tag);
       if (!form) {
@@ -298,7 +300,7 @@ export class CheckoutPage extends BasePage {
             ? el.querySelector('.mat-mdc-select-min-line:not(.mat-mdc-select-placeholder), .mat-mdc-select-value-text')?.textContent?.trim() || ''
             : '';
         const hasValue =
-          tagName === 'input'
+          tagName === 'input' || tagName === 'textarea'
             ? Boolean((el as HTMLInputElement).value)
             : tagName === 'select'
               ? Boolean((el as HTMLSelectElement).value)
@@ -325,8 +327,9 @@ export class CheckoutPage extends BasePage {
     await jsClick(field).catch(() => undefined);
     await driver.execute(
       (el, val) => {
-        const input = el as HTMLInputElement;
-        const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!;
+        const input = el as HTMLInputElement | HTMLTextAreaElement;
+        const proto = input instanceof HTMLTextAreaElement ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+        const nativeSetter = Object.getOwnPropertyDescriptor(proto, 'value')!.set!;
         nativeSetter.call(input, val);
         input.dispatchEvent(new Event('input', { bubbles: true }));
         // CZ runs the form check on keyup; Save stays disabled without it
@@ -430,7 +433,7 @@ export class CheckoutPage extends BasePage {
         const field = fields[desc.index];
 
         // Hidden selects are skipped: CN keeps a hidden billing form
-        if (desc.tag === 'input') {
+        if (desc.tag === 'input' || desc.tag === 'textarea') {
           if (value && !(options.onlyEmpty && desc.hasValue)) {
             await this.setInputValue(field, value, desc.isAutocomplete);
           }

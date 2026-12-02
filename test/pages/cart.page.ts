@@ -546,7 +546,10 @@ export class CartPage extends BasePage {
         console.log(`[Cart.verifyOptions] ${label} : skipped (no value)`);
         continue;
       }
-      const found = combined.includes(removeNonWordChars(value));
+      const found =
+        label === 'deviceName'
+          ? productNameMatches(value, normalizeProductName(name))
+          : combined.includes(removeNonWordChars(value));
       const actual = actualByField[label] ?? optionText;
       console.log(`[Cart.verifyOptions] ${label} : expected=${value} || actual=${actual} || result=${found ? 'PASS' : 'FAIL'}`);
       checks.push({ label, pass: found, detail: `expected "${value}", actual "${actual}"` });

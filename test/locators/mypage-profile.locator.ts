@@ -37,6 +37,9 @@ export class MypageProfileLocator {
       'マーケティング通信',
       'Os meus pedidos',
       'העדפות שיווקיות',
+      'Personenbezogene Daten verwalten',
+      'Editați preferințele',
+      'Preferințe de marketing',
     ];
     const match = labels.map((label) => `contains(@content-desc, '${label}')`).join(' or ');
     return $(`//*[${match}]`);
