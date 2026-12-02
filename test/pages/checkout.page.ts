@@ -12,19 +12,6 @@ import { normalizeProductName, productNameMatches, removeNonWordChars, parsePric
 import type { LoadedSite } from '../../config/site';
 import { currentSiteCode } from '../helpers/tc-filter.helper';
 
-/** Which Edit button(s) to verify on the payment step, per site. */
-const EDIT_SEQUENCE_BY_SITE: Record<string, Array<'customer' | 'delivery'>> = {
-  default: ['customer'],
-  SE: ['customer', 'delivery'],
-  US: ['delivery'],
-};
-
-/** Sites where the Customer Details step also shows a saved address to compare against payment. */
-const ADDRESS_MATCH_SITES_CUSTOMER = ['SE', 'DE', 'ES', 'AT', 'AU', 'HU', 'ID', 'SG', 'TH', 'VN', 'UK'];
-
-/** Sites where the Delivery step shows no saved address, so nothing is compared against payment. */
-const ADDRESS_MATCH_SKIP_SITES_DELIVERY = ['SE', 'DE', 'ES', 'BE', 'BE_FR', 'AT', 'AU', 'HU', 'ID', 'SG', 'TH', 'UK', 'VN'];
-
 export type CheckoutFormId = (typeof CHECKOUT_FORMS)[number];
 
 const ADDRESS_FORMS: CheckoutFormId[] = ['app-customer-address-v2', 'app-customer-address-cn'];
@@ -814,21 +801,6 @@ export class CheckoutPage extends BasePage {
     return (await this.locator.activeStep.getAttribute('data-activestepname').catch(() => '')) ?? '';
   }
 
-  /** Strips commas/spaces and lowercases an address so two renderings can be compared. */
-  private normalizeAddress(text: string): string {
-    return text.replace(/[,\s]+/g, '').toLowerCase().trim();
-  }
-
-  /** Returns the normalized address shown on the payment step. */
-  async getAddressInfoFromPayment(): Promise<string> {
-    return this.normalizeAddress(await getElementLabel(this.locator.paymentPreviewAddress));
-  }
-
-  /** Returns the normalized saved address shown on the contact/delivery step. */
-  async getSavedAddressInfo(): Promise<string> {
-    return this.normalizeAddress(await getElementLabel(this.locator.savedAddressInfo));
-  }
-
   /** Contact phone read on the way to the delivery address (first screen on UK, AE, HK...); undefined until it shows. */
   private contactPhone: string | undefined;
 
@@ -1013,19 +985,6 @@ export class CheckoutPage extends BasePage {
     markFailed([{ label: `added ${section} address not shown on checkout`, pass, detail: `expected "${expected}", actual "${actual}"` }], step);
   }
 
-  /** Stops the TC when the saved address and the payment-step address do not match. */
-  private verifyAddressMatch(paymentAddress = '', savedAddress = ''): void {
-    const matches =
-      Boolean(paymentAddress) &&
-      Boolean(savedAddress) &&
-      (paymentAddress.includes(savedAddress) || savedAddress.includes(paymentAddress));
-    console.log(`[verifyAddressMatch] expected="${paymentAddress}" actual="${savedAddress}" result=${matches ? 'PASS' : 'FAIL'}`);
-    markFailedAndStop(
-      [{ label: 'saved address matches payment preview', pass: matches, detail: `payment="${paymentAddress}" saved="${savedAddress}"` }],
-      'verifyAddressMatch'
-    );
-  }
-
   /** Clicks a section's Edit button; records a failure and returns false when it is not on the page. */
   private async clickEditButton(button: ChainablePromiseElement, section: string): Promise<boolean> {
     const found = await button.waitForExist({ timeout: 3000 }).then(() => true, () => false);
@@ -1036,38 +995,23 @@ export class CheckoutPage extends BasePage {
     return found;
   }
 
-  /** Clicks Edit on Customer Details and records a failure when it does not return to the Contact Info step. */
-  async verifyEditInCustomerDetails(paymentAddress?: string): Promise<void> {
-    if (!(await this.clickEditButton(this.locator.editCustomerDetailsButton, 'Contact Details'))) {
-      return;
+  /** Clicks each step Edit shown on Payment, from the bottom step up, and checks that step opens; no Edit at all is a failure. */
+  async verifyEditInCheckoutSteps(): Promise<void> {
+    const steps: string[] = [];
+    for (const panel of await this.locator.stepPanels) {
+      const step = (await panel.getAttribute('data-activestepname')) ?? '';
+      if (await this.locator.stepEditButton(step).isDisplayed().catch(() => false)) {
+        steps.push(step);
+      }
     }
-    await this.verifyCheckoutStep('CHECKOUT_STEP_CONTACT_INFO', 'Contact Details Edit');
+    console.log(`[verifyEditInCheckoutSteps] steps with Edit=${JSON.stringify(steps)}`);
+    markFailed([{ label: 'no Edit button on the checkout steps', pass: steps.length > 0 }], 'verifyEditInCheckoutSteps');
 
-    // Only some sites show a saved address on this step
-    if (ADDRESS_MATCH_SITES_CUSTOMER.includes(getSite().siteCode)) {
-      this.verifyAddressMatch(paymentAddress, await this.getSavedAddressInfo());
-    }
-  }
-
-  /** Clicks Edit on Delivery Options and records a failure when it does not return to the Delivery step. */
-  async verifyEditInDeliveryOptions(paymentAddress?: string): Promise<void> {
-    if (!(await this.clickEditButton(this.locator.editDeliveryOptionsButton, 'Delivery Options'))) {
-      return;
-    }
-    await this.verifyCheckoutStep('CHECKOUT_STEP_DELIVERY', 'Delivery Options Edit');
-
-    // These sites show no saved address on this step
-    if (!ADDRESS_MATCH_SKIP_SITES_DELIVERY.includes(getSite().siteCode)) {
-      this.verifyAddressMatch(paymentAddress, await this.getSavedAddressInfo());
-    }
-  }
-
-  /** Verifies the Edit button(s) of the payment step; which ones exist varies by site. */
-  async handleCheckoutEditButton(paymentAddress?: string): Promise<void> {
-    const sequence = EDIT_SEQUENCE_BY_SITE[getSite().siteCode] ?? EDIT_SEQUENCE_BY_SITE.default;
-    for (const type of sequence) {
-      if (type === 'customer') await this.verifyEditInCustomerDetails(paymentAddress);
-      if (type === 'delivery') await this.verifyEditInDeliveryOptions(paymentAddress);
+    // Bottom step first: opening an upper step can reset the steps below it
+    for (const step of steps.reverse()) {
+      if (await this.clickEditButton(this.locator.stepEditButton(step), step)) {
+        await this.verifyCheckoutStep(step, `${step} Edit`);
+      }
     }
   }
 

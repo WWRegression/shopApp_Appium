@@ -65,6 +65,14 @@ export class CheckoutLocator {
     return $('mat-expansion-panel[data-activestepname].mat-expanded');
   }
 
+  get stepPanels() {
+    return $$('mat-expansion-panel[data-activestepname]');
+  }
+
+  stepEditButton(step: string) {
+    return $(`mat-expansion-panel[data-activestepname="${step}"] a.actions__edit`);
+  }
+
   get checkoutLayout() {
     return $('cx-storefront.stop-navigating.CheckoutPageTemplateV2');
   }
@@ -187,14 +195,6 @@ export class CheckoutLocator {
 
   get editCustomerDetailsButton() {
     return $('[data-an-la="checkout:customer details:edit"]');
-  }
-
-  get editDeliveryOptionsButton() {
-    return $('[data-an-la="checkout:delivery options:edit"]');
-  }
-
-  get paymentPreviewAddress() {
-    return $('.details__shipping-address, .address__formatted-address, .delivery-address-fullname');
   }
 
   get savedAddressInfo() {

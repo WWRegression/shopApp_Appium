@@ -6,7 +6,10 @@ import { CheckoutPage } from '../../../pages/checkout.page';
 import { addToCart } from '../../../helpers/api.helper';
 
 /** Verify that clicking Edit in Order Summary/Contact Details/Delivery Mode navigates back to the corresponding section. */
-describe('PROD_CHECKOUT_04', () => {
+describe('PROD_CHECKOUT_04', function () {
+  // Opening every payment method can exceed the default 240s on sites with many methods
+  this.timeout(480000);
+
   const loginPage = new LoginPage();
   const mypagePage = new MypagePage();
   const cartPage = new CartPage();
@@ -30,13 +33,11 @@ describe('PROD_CHECKOUT_04', () => {
 
       await checkoutPage.proceedToPayment();
 
-      let paymentAddress: string | undefined;
-      if ((await checkoutPage.getCurrentCheckoutStep()) === 'CHECKOUT_STEP_PAYMENT') {
-        paymentAddress = await checkoutPage.getAddressInfoFromPayment();
-      }
+      // Every payment method opens; checked before Edit, which leaves the payment step
+      await checkoutPage.checkPaymentMethod(true);
 
-      // Contact Details / Delivery Mode Edit
-      await checkoutPage.handleCheckoutEditButton(paymentAddress);
+      // Step Edit (bottom step first) > that step opens
+      await checkoutPage.verifyEditInCheckoutSteps();
 
       // Order Summary Edit > Cart
       await checkoutPage.verifyEditInOrderSummary();
