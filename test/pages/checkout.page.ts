@@ -730,8 +730,9 @@ export class CheckoutPage extends BasePage {
       await this.verifyPaymentMethodsClickable(total);
       return;
     }
-    // US opens the first method by default
-    if (site !== 'US') {
+    // US / NL / TR open the first method by default
+    const expandedFirstByDefault = ['US', 'NL', 'TR'].includes(site);
+    if (!expandedFirstByDefault) {
       const collapsed = !(await this.locator.paymentMethodExpanded.isExisting().catch(() => false));
       console.log(`[checkPaymentMethod] expected default="collapsed" actual="${collapsed ? 'collapsed' : 'expanded'}" result=${collapsed ? 'PASS' : 'FAIL'}`);
       markFailed([{ label: 'payment methods collapsed by default', pass: collapsed }], 'checkPaymentMethod');
@@ -746,8 +747,7 @@ export class CheckoutPage extends BasePage {
         continue;
       }
       const name = ((await title.getText().catch(() => '')) ?? '').trim().split('\n')[0] || `#${i + 1}`;
-      // Tapping the already-open first method on US would close it
-      if (!(site === 'US' && i === 0)) {
+      if (!(expandedFirstByDefault && i === 0)) {
         await scrollAndJsClick(title);
       }
       const opened = await this.waitForPaymentMethodOpened();
