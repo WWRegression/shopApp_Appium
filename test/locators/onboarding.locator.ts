@@ -33,7 +33,8 @@ export class OnboardingLocator {
         @content-desc = 'ตกลง' or
         @content-desc = '確認' or
         @content-desc = 'Tiếp tục' or
-        @content-desc = 'Onayla'
+        @content-desc = 'Onayla' or 
+        @content-desc = 'Si'
       ]`
     );
   }
