@@ -66,7 +66,7 @@ describe('PROD_BACKWARD_01', function () {
       await cartPage.verifyCartPage();
       await cartPage.prepareCartPage();
       await cartPage.verifyProductName(pfProductName);
-      await cartPage.pressBackUntil(() => (onPd ? pdPage.isPdPage() : bcPage.isBcPage()), 2);
+      await cartPage.pressBackUntil(() => (onPd ? pdPage.isPdPage() : bcPage.isBcPage()), 1);
 
       if (onPd) {
         await pdPage.verifyPdPage();

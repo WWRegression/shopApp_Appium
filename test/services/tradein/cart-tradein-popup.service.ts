@@ -293,6 +293,18 @@ export class CartTradeInPopupService {
     if (!(await this.openNextDeviceList())) {
       return false;
     }
+    // An opened list can still be loading its options (HU device list after the brand)
+    await driver
+      .waitUntil(
+        () =>
+          driver.execute(() =>
+            [...document.querySelectorAll('mat-option, [role="option"], .trade-in__dropdown-option, .trade-up__dropdown-option')].some(
+              (node) => node.getClientRects().length > 0
+            )
+          ),
+        { timeout: LIST_MS, interval: 200 }
+      )
+      .catch(() => log('  device list opened but no option shown'));
     const picked = await driver
       .waitUntil(() => this.clickDeviceOption(value), { timeout: LIST_MS, interval: 200 })
       .catch(() => false);

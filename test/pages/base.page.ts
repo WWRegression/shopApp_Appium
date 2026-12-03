@@ -446,7 +446,6 @@ export class BasePage {
     await switchToNative();
     for (let press = 1; press <= maxPresses; press++) {
       await this.pressDeviceBack();
-      // BE_FR, CL: a Back right after returning to Cart from Checkout can be ignored
       if (await driver.waitUntil(isArrived, { timeout: 5000, interval: 1000 }).then(() => true, () => false)) {
         return true;
       }

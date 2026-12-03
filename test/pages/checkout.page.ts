@@ -3,7 +3,7 @@
 import { BasePage } from './base.page';
 import { CartPage } from './cart.page';
 import { CheckoutLocator, CHECKOUT_FORMS, INVALID_FIELD_SELECTOR, AUTO_CHECK_CHECKBOX_SELECTOR } from '../locators/checkout.locator';
-import { prepareWebViewPage } from '../helpers/context.helper';
+import { prepareWebViewPage, getWindowIdsForPage } from '../helpers/context.helper';
 import { getSiteData as getSite } from '../../config/site';
 import { scrollAndJsClick, getElementLabel, getInputValue, isDisplayedOrFalse, jsClick, clickElement, waitForDisplayedOrFalse, clickIfDisplayed } from '../helpers/element.helper';
 import { scrollElementToCenter } from '../helpers/gesture.helper';
@@ -1040,11 +1040,14 @@ export class CheckoutPage extends BasePage {
   /** Clicks Back on the "Are you sure you want to go?" popup that Back from checkout opens. */
   async clickLeaveCheckoutConfirmIfShown(): Promise<void> {
     // The popup shows on IN only
-    if (getSite().siteCode !== 'IN') {
-      return;
-    }
-    if (await clickIfDisplayed(this.locator.leaveCheckoutConfirmButton, 3000)) {
+    if (getSite().siteCode === 'IN' && (await clickIfDisplayed(this.locator.leaveCheckoutConfirmButton, 3000))) {
       console.log('[clickLeaveCheckoutConfirmIfShown] leave-checkout popup Back clicked');
+    }
+    // Back can stop on a step skipped going forward (CL Contact info); the cart window stays open behind checkout, so leaving is the checkout window closing
+    const leftCheckout = async () => (await getWindowIdsForPage('checkout')).length === 0;
+    if (!(await driver.waitUntil(leftCheckout, { timeout: 5000, interval: 1000 }).then(() => true, () => false))) {
+      console.log('[clickLeaveCheckoutConfirmIfShown] still on checkout, one more Back');
+      await this.pressBackUntil(leftCheckout, 1);
     }
   }
 

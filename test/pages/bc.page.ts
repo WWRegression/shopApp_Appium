@@ -255,7 +255,17 @@ export class BcPage extends BasePage {
   async verifyProductName(expected: string | null): Promise<void> {
     await this.prepareBcPage();
     // getText only: the extra displayed check costs seconds per call while BC keeps loading
-    const stickyBarName = ((await this.locator.bcProductName.getText().catch(() => '')) ?? '').trim();
+    let stickyBarName = ((await this.locator.bcProductName.getText().catch(() => '')) ?? '').trim();
+    if (!stickyBarName) {
+      // Back restores the scrolled page with the sticky bar collapsed; the name shows at the top
+      await browser.execute(() => window.scrollTo(0, 0));
+      await driver
+        .waitUntil(async () => (stickyBarName = ((await this.locator.bcProductName.getText().catch(() => '')) ?? '').trim()) !== '', {
+          timeout: 5000,
+          interval: 300,
+        })
+        .catch(() => undefined);
+    }
     const actual = normalizeProductName(stickyBarName);
     const pass = productNameMatches(expected, actual);
     console.log(`[BC.verifyProductName] expected="${expected}" actual="${actual}" (raw="${stickyBarName}") result=${pass ? 'PASS' : 'FAIL'}`);
