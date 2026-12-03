@@ -837,13 +837,18 @@ export class PfPage extends BasePage {
    */
   private parsePfCards(source: string, rejected: string[] = []): PfCardSight[] {
     const cards: PfCardSight[] = [];
+    // PF card shape: a View with a label holding an image (price/SKU are checked after)
+    const looksLikePfCard = (node: PfSourceNode): boolean =>
+      node.desc !== '' &&
+      node.cls.endsWith('View') &&
+      !node.cls.endsWith('ImageView') &&
+      this.hasDescendant(node, (child) => child.cls.endsWith('ImageView'));
     const visit = (node: PfSourceNode): void => {
-      // Looks like a card: a View with a label holding an image
-      const candidate =
-        node.desc !== '' &&
-        node.cls.endsWith('View') &&
-        !node.cls.endsWith('ImageView') &&
-        this.hasDescendant(node, (child) => child.cls.endsWith('ImageView'));
+      const candidate = looksLikePfCard(node);
+      // A card holding another card is a promo block; the Products tab count leaves it out
+      if (candidate && this.hasDescendant(node, looksLikePfCard)) {
+        return;
+      }
       // Some cards have no wishlist and no Buy in view: AE services (price on the card desc),
       // AU list cards that cannot be wishlisted (price on a child, no SKU anywhere; merged by title).
       const anchored = isPriceLabel(node.desc) || this.hasDescendant(node, (child) =>
