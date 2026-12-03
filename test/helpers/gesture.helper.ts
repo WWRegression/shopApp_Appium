@@ -299,9 +299,11 @@ export function getScrolledDistanceBetween(before: AreaContent, after: AreaConte
     }
   }
   if (shifts.length > 0) {
-    // A repeated text can pair with the wrong one: take the most common shift
+    // A repeated text can pair with the wrong one: take the most common shift, the one nearest the expected distance on a tie (FR repeated paragraphs)
     const count = (n: number) => shifts.filter((s) => s === n).length;
-    return shifts.reduce((a, b) => (count(b) > count(a) ? b : a));
+    return shifts.reduce((a, b) =>
+      count(b) > count(a) || (count(b) === count(a) && Math.abs(b - expected) < Math.abs(a - expected)) ? b : a
+    );
   }
   // No whole text edge (a paragraph longer than the area): use a same-named button, else the expected distance
   for (const button of after.buttons.filter((b) => !b.cutTop && !b.cutBottom)) {

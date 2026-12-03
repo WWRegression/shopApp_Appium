@@ -30,6 +30,11 @@ export class PfLocator {
     ].map((label) => `contains(@content-desc, '${label}')`).join(' or ');
   }
 
+  /** PF card whose label carries the SKU (the wishlist heart carrying it too is a Button, not a View). */
+  pfCardBySku(sku: string) {
+    return $(`//android.view.View[contains(@content-desc, '${sku}') and .//android.widget.ImageView]`);
+  }
+
   pfCardTitle(card: WebdriverIO.Element) {
     return card.$(this.cardTitleSelector);
   }

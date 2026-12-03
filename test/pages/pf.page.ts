@@ -174,10 +174,17 @@ export class PfPage extends BasePage {
    * Out of stock without a label (SA): every price line above Buy is drawn light gray, a discount price stays black.
    * The price area is a price node when the card has one, else the gap between the last node above Buy (storage chip) and Buy.
    */
-  private async isPriceGrayed(card: WebdriverIO.Element): Promise<boolean> {
-    const button = card.$('.//android.widget.Button');
-    if (!(await isDisplayedOrFalse(button))) {
-      return false;
+  private async isPriceGrayed(card: WebdriverIO.Element): Promise<boolean | undefined> {
+    // Buy sits under the price; the wishlist heart can be a button too (BE), so it is skipped
+    let button: WebdriverIO.Element | undefined;
+    for (const item of await card.$$('.//android.widget.Button').getElements()) {
+      if (!this.isWishlistLabel((await item.getAttribute('content-desc')) ?? '')) {
+        button = item;
+      }
+    }
+    // undefined: Buy is not on screen, so the price was not read
+    if (!button || !(await isDisplayedOrFalse(button))) {
+      return undefined;
     }
     const cardBox = await driver.getElementRect(card.elementId);
     const buttonTop = Math.round((await driver.getElementRect(await button.elementId)).y);
@@ -198,7 +205,7 @@ export class PfPage extends BasePage {
     top = Math.max(0, top);
     const region = { left, top, width: Math.min(Math.round(cardBox.width), width - left), height: buttonTop - top };
     if (region.width <= 0 || region.height <= 0) {
-      return false;
+      return undefined;
     }
     // stats() reads the input image, so the cropped area is encoded first
     const area = await sharp(png).extract(region).greyscale().png().toBuffer();
@@ -382,7 +389,7 @@ export class PfPage extends BasePage {
    */
   async verifyFilterAndSort(filter: PfFilterChoice, sort: PfSortChoice): Promise<void> {
     console.log('[verifyFilterAndSort] filter=', filter, 'sort=', sort);
-    const products = await this.collectPfProducts();
+    const products = await this.collectPfProducts(sort);
     const failures: FieldCheck[] = [
       {
         label: 'PF card count does not match Filter count',
@@ -417,7 +424,7 @@ export class PfPage extends BasePage {
     const productCount = await this.getSearchProductCount();
     const { products, failures } = await this.verifySearchCards(keywords, [
       { label: 'Products tab', count: productCount },
-    ]);
+    ], sort);
     failures.push(...this.checkSortByStock(products, sort));
     console.log(
       `${this.checkResult(failures.every((failure) => failure.pass))} [verifySearchResultAndSort] Products tab=${productCount} | PFcards=${products.length} | sort=${sort.kind}`
@@ -444,9 +451,10 @@ export class PfPage extends BasePage {
    */
   private async verifySearchCards(
     keywords: string[],
-    counts: { label: string; count: number }[]
+    counts: { label: string; count: number }[],
+    sort?: PfSortChoice
   ): Promise<{ products: PfProduct[]; failures: FieldCheck[] }> {
-    const products = await this.collectPfProducts();
+    const products = await this.collectPfProducts(sort);
     const countFailures: FieldCheck[] = counts.map(({ label, count }) => ({
       label: `PF card count does not match ${label} count`,
       pass: products.length === count,
@@ -704,13 +712,15 @@ export class PfPage extends BasePage {
    * Name, SKU, price, rating and stock of every PF card.
    * Each scroll reads the page source once and parses the cards from it, so a card is never half-read while the list moves.
    * Cards merge by SKU: a title clipped on one scroll is filled from the next one.
+   * With `sort`, a card out of order is checked for a grayed price (out of stock without a label, SA/BE).
    */
-  async collectPfProducts(): Promise<PfProduct[]> {
+  async collectPfProducts(sort?: PfSortChoice): Promise<PfProduct[]> {
     const tag = '[collectPfProducts]';
     await switchToNative();
     const products: PfProduct[] = [];
     /** Last child labels of a card seen without a title; printed only if the title never shows. */
     const untitledLabels = new Map<PfProduct, string[]>();
+    const grayChecked = new Set<string>();
     // undefined, not '': a first screen with no card must not count as "unchanged"
     let previousSight: string | undefined;
     let unchanged = 0;
@@ -770,6 +780,31 @@ export class PfPage extends BasePage {
         }
         const id = stored.sku || `"${stored.name}"`;
         console.log(filled.length > 0 ? `${at} FILL   ${id} ${filled.join(' ')}` : `${at} SAME   ${id}`);
+      }
+      // Out of order (higher than the card before) can be an unlabeled out-of-stock card: read the grayed price of both
+      if (sort) {
+        const value = (product: PfProduct) => (sort.kind === 'rating' ? product.rating : product.price);
+        const inStock = products.filter((item) => !item.outOfStock);
+        for (let i = 1; i < inStock.length; i += 1) {
+          // 0 is a value not read yet (clipped card)
+          if (!value(inStock[i - 1]) || value(inStock[i]) <= value(inStock[i - 1])) {
+            continue;
+          }
+          for (const product of [inStock[i - 1], inStock[i]]) {
+            if (!product.sku || grayChecked.has(product.sku) || !cards.some((card) => card.sku === product.sku)) {
+              continue;
+            }
+            const grayed = await this.isPriceGrayed(await this.pflocator.pfCardBySku(product.sku).getElement());
+            if (grayed === undefined) {
+              continue;
+            }
+            grayChecked.add(product.sku);
+            if (grayed) {
+              product.outOfStock = true;
+              console.log(`${tag}    ${product.sku} price grayed → stock=out`);
+            }
+          }
+        }
       }
       console.log(`${tag}    → new=${added} total=${products.length}`);
 

@@ -401,9 +401,10 @@ export async function getTextsAndButtonsInArea(area: ChainablePromiseElement): P
     if (node.left < box.left || node.right > box.right || node.top < box.top || node.bottom > box.bottom) {
       continue;
     }
-    // A wrapped label has an empty center: tap the start of its last line
+    // A wrapped label has an empty center: tap the start of its last line (the right end for Arabic/Hebrew)
     const tapY = node.top + Math.round((node.bottom - node.top) * 0.75);
-    buttons.push({ name: node.desc, top: node.top, tapX: node.left + 20, tapY, cutTop: node.top <= box.top, cutBottom: node.bottom >= box.bottom });
+    const tapX = /[֐-ࣿ]/.test(node.desc) ? node.right - 20 : node.left + 20;
+    buttons.push({ name: node.desc, top: node.top, tapX, tapY, cutTop: node.top <= box.top, cutBottom: node.bottom >= box.bottom });
   }
   const snapshot = [...texts.map((t) => `${t.desc.slice(0, 20)}@${t.top}`), ...buttons.map((b) => `${b.name}@${b.top}`)].join('|');
   return { box, texts, buttons, snapshot };
@@ -456,6 +457,9 @@ export async function verifyHyperlinkRedirects(getContainer: () => ChainableProm
   let lastScroll = 0;
   let atEnd = false;
   let current = await withoutIdleWait(() => getTextsAndButtonsInArea(getArea()));
+  const logCollected = (area: AreaContent) =>
+    area.buttons.forEach((b) => console.log(`[verifyHyperlinkRedirects] collected "${b.name}" top=${b.top + offset} tap=(${b.tapX},${b.tapY})${b.cutTop || b.cutBottom ? ' cut' : ''}`));
+  logCollected(current);
   for (let step = 0; step < 150; step++) {
     // A cut link waits until it is whole on the next screen
     const link = current.buttons.find(
@@ -466,6 +470,7 @@ export async function verifyHyperlinkRedirects(getContainer: () => ChainableProm
     );
     if (link) {
       clicked.push({ name: link.name, absTop: link.top + offset });
+      console.log(`[verifyHyperlinkRedirects] click "${link.name}" at (${link.tapX},${link.tapY})`);
       const result = await withoutIdleWait(() => clickLinkAndCheckRedirect(link));
       console.log(
         `[verifyHyperlinkRedirects] ${results.length + 1}. link="${link.name}" at ${link.top + offset}px expected=${result.expected} actual=${result.actual} result=${result.pass ? 'PASS' : 'FAIL'}`
@@ -475,7 +480,21 @@ export async function verifyHyperlinkRedirects(getContainer: () => ChainableProm
         await switchToNative();
         await driver.back();
         await driver.waitUntil(async () => !(await getAppPageName()), { timeout: 5000, interval: 500 }).catch(() => undefined);
-        await driver.pause(1000);
+        // After Back the page can sit lower than the page source says (BE); a small drag up then down refreshes the positions.
+        // Up first: at the end of the page (where T&C sits) the pair lands back where it started
+        const midY = Math.round((Math.max(current.box.top, 300) + Math.min(current.box.bottom, 1900)) / 2);
+        for (const distance of [-100, 100]) {
+          await driver
+            .action('pointer', { parameters: { pointerType: 'touch' } })
+            .move({ x: 540, y: midY, duration: 0 })
+            .down()
+            .pause(100)
+            .move({ x: 540, y: midY - distance, duration: 400 })
+            .pause(150)
+            .up()
+            .perform();
+        }
+        await driver.pause(300);
       }
       if (!(await getContainer().isExisting())) {
         break;
@@ -484,6 +503,7 @@ export async function verifyHyperlinkRedirects(getContainer: () => ChainableProm
       const after = await withoutIdleWait(() => getTextsAndButtonsInArea(getArea()));
       offset += getScrolledDistanceBetween(current, after, 0);
       current = after;
+      logCollected(current);
       continue;
     }
     if (atEnd) {
@@ -494,11 +514,15 @@ export async function verifyHyperlinkRedirects(getContainer: () => ChainableProm
     const distance = hasScrollArea ? Math.round((current.box.bottom - current.box.top) * 0.6) : 0;
     await withoutIdleWait(() => (hasScrollArea ? scrollWithinElement(getArea(), distance) : scrollListDown()));
     const next = await withoutIdleWait(() => getTextsAndButtonsInArea(getArea()));
-    const moved = getScrolledDistanceBetween(current, next, lastScroll || distance);
+    // End only when the screen did not change; a non-positive distance on a changed screen is a mispaired repeated text, so the last scroll is used
+    const measured = getScrolledDistanceBetween(current, next, lastScroll || distance);
+    const moved = next.snapshot === current.snapshot ? 0 : measured > 0 ? measured : lastScroll;
     atEnd = moved <= 0;
     offset += Math.max(moved, 0);
     lastScroll = moved > 0 ? moved : lastScroll;
     current = next;
+    console.log(`[verifyHyperlinkRedirects] scrolled ${moved}px${atEnd ? ' (end)' : ''}`);
+    logCollected(current);
   }
   console.log(results.length === 0 ? '[verifyHyperlinkRedirects] no link — passed' : `[verifyHyperlinkRedirects] clicked ${results.length} links`);
   return results;
