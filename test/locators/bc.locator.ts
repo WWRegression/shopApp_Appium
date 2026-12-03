@@ -308,7 +308,7 @@ export class BcLocator {
   }
 
   get tradeInEditButton() {
-    return $('[an-la*="trade-in:edit" i], .s-cta-change [an-la*="trade-in:change" i], [an-la*="trade-in:change" i], [an-la*="edit trade-in" i]');
+    return $('[an-la*="trade-in:edit" i], .s-cta-change [an-la*="trade-in:change" i], button[an-la*="trade-in:change" i], [an-la*="edit trade-in" i]');
   }
 
   get tradeInPriceLabel() {

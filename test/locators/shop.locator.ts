@@ -594,7 +594,8 @@ export class ShopLocator {
         @content-desc = 'Partner EPP MKV' or
         @content-desc = 'ยืนยันอีเมลพนักงาน' or
         @content-desc='Xác nhận email của bạn' or
-        @content-desc='Potencia tu trabajo con Samsung'
+        @content-desc='Potencia tu trabajo con Samsung' or
+        @content-desc='GOVLoginEDU'
       ]
       |
       ${HEADER_REGION_XPATH}/android.view.View[@content-desc = 'Corporate Store']`

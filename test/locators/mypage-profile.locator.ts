@@ -42,7 +42,7 @@ export class MypageProfileLocator {
       'Preferințe de marketing',
     ];
     const match = labels.map((label) => `contains(@content-desc, '${label}')`).join(' or ');
-    return $(`//*[${match}]`);
+    return $(`//*[@clickable='true' and (${match})]`);
   }
 
   // ── WebView: address book page ────────────────────────────────────────────
