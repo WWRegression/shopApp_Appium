@@ -1,0 +1,432 @@
+[
+  {
+    "sku": "SM-F776BLGGEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Flip8",
+    "color": "Mint",
+    "storage": "256GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F776BLGHEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Flip8",
+    "color": "Mint",
+    "storage": "512GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": true
+  },
+  {
+    "sku": "SM-F776BLIGEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Flip8",
+    "color": "Pink",
+    "storage": "256GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": true
+  },
+  {
+    "sku": "SM-F776BLIHEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Flip8",
+    "color": "Pink",
+    "storage": "512GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F776BZKGEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Flip8",
+    "color": "Graphite",
+    "storage": "256GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F776BZKHEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Flip8",
+    "color": "Graphite",
+    "storage": "512GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F776BZWGEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Flip8",
+    "color": "Cream",
+    "storage": "256GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F776BZWHEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Flip8",
+    "color": "Cream",
+    "storage": "512GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F971BLVBEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8",
+    "color": "Lavender",
+    "storage": "256GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": true
+  },
+  {
+    "sku": "SM-F971BLVCEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8",
+    "color": "Lavender",
+    "storage": "512GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F971BLVNEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8",
+    "color": "Lavender",
+    "storage": "1TB",
+    "ram": "16GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F971BZGBEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8",
+    "color": "Pistachio",
+    "storage": "256GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F971BZGCEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8",
+    "color": "Pistachio",
+    "storage": "512GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": true
+  },
+  {
+    "sku": "SM-F971BZGNEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8",
+    "color": "Pistachio",
+    "storage": "1TB",
+    "ram": "16GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F971BZKBEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8",
+    "color": "Graphite",
+    "storage": "256GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F971BZKCEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8",
+    "color": "Graphite",
+    "storage": "512GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F971BZKNEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8",
+    "color": "Graphite",
+    "storage": "1TB",
+    "ram": "16GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F971BZWBEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8",
+    "color": "Cream",
+    "storage": "256GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F971BZWCEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8",
+    "color": "Cream",
+    "storage": "512GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F971BZWNEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8",
+    "color": "Cream",
+    "storage": "1TB",
+    "ram": "16GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F976BDGBEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8 Ultra",
+    "color": "Green Shadow",
+    "storage": "256GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F976BDGCEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8 Ultra",
+    "color": "Green Shadow",
+    "storage": "512GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": true
+  },
+  {
+    "sku": "SM-F976BDGNEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8 Ultra",
+    "color": "Green Shadow",
+    "storage": "1TB",
+    "ram": "16GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F976BZKBEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8 Ultra",
+    "color": "Graphite",
+    "storage": "256GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F976BZKCEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8 Ultra",
+    "color": "Graphite",
+    "storage": "512GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F976BZKNEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8 Ultra",
+    "color": "Graphite",
+    "storage": "1TB",
+    "ram": "16GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F976BZVBEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8 Ultra",
+    "color": "Violet Shadow",
+    "storage": "256GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": true
+  },
+  {
+    "sku": "SM-F976BZVCEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8 Ultra",
+    "color": "Violet Shadow",
+    "storage": "512GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F976BZVNEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8 Ultra",
+    "color": "Violet Shadow",
+    "storage": "1TB",
+    "ram": "16GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F976BZWBEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8 Ultra",
+    "color": "Cream",
+    "storage": "256GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F976BZWCEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8 Ultra",
+    "color": "Cream",
+    "storage": "512GB",
+    "ram": "12GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-F976BZWNEUE",
+    "type": "IM",
+    "subType": "Phone",
+    "name": "Galaxy Z Fold8 Ultra",
+    "color": "Cream",
+    "storage": "1TB",
+    "ram": "16GB",
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-L340NZEAEUE",
+    "type": "IM",
+    "subType": "Watch",
+    "name": "Galaxy Watch9",
+    "color": "Cream",
+    "caseSize": "40mm",
+    "connectivity": "BLUETOOTH",
+    "isBespokeSKU": false,
+    "isPFDefaultSKU": true
+  },
+  {
+    "sku": "SM-L340NZKAEUE",
+    "type": "IM",
+    "subType": "Watch",
+    "name": "Galaxy Watch9",
+    "color": "Graphite",
+    "caseSize": "40mm",
+    "connectivity": "BLUETOOTH",
+    "isBespokeSKU": false,
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-L345FZEAEUE",
+    "type": "IM",
+    "subType": "Watch",
+    "name": "Galaxy Watch9",
+    "color": "Cream",
+    "caseSize": "40mm",
+    "connectivity": "LTE",
+    "isBespokeSKU": false,
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-L345FZKAEUE",
+    "type": "IM",
+    "subType": "Watch",
+    "name": "Galaxy Watch9",
+    "color": "Graphite",
+    "caseSize": "40mm",
+    "connectivity": "LTE",
+    "isBespokeSKU": false,
+    "isPFDefaultSKU": true
+  },
+  {
+    "sku": "SM-L350NZKAEUE",
+    "type": "IM",
+    "subType": "Watch",
+    "name": "Galaxy Watch9",
+    "color": "Graphite",
+    "caseSize": "44mm",
+    "connectivity": "BLUETOOTH",
+    "isBespokeSKU": false,
+    "isPFDefaultSKU": true
+  },
+  {
+    "sku": "SM-L350NZSAEUE",
+    "type": "IM",
+    "subType": "Watch",
+    "name": "Galaxy Watch9",
+    "color": "Silver",
+    "caseSize": "44mm",
+    "connectivity": "BLUETOOTH",
+    "isBespokeSKU": false,
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-L355FZKAEUE",
+    "type": "IM",
+    "subType": "Watch",
+    "name": "Galaxy Watch9",
+    "color": "Graphite",
+    "caseSize": "44mm",
+    "connectivity": "LTE",
+    "isBespokeSKU": false,
+    "isPFDefaultSKU": true
+  },
+  {
+    "sku": "SM-L355FZSAEUE",
+    "type": "IM",
+    "subType": "Watch",
+    "name": "Galaxy Watch9",
+    "color": "Silver",
+    "caseSize": "44mm",
+    "connectivity": "LTE",
+    "isBespokeSKU": false,
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-L715FZKAEUE",
+    "type": "IM",
+    "subType": "Watch",
+    "name": "Galaxy Watch Ultra2",
+    "color": "Titanium Gray",
+    "caseSize": "47mm",
+    "connectivity": "LTE",
+    "isBespokeSKU": false,
+    "isPFDefaultSKU": false
+  },
+  {
+    "sku": "SM-L715FZSAEUE",
+    "type": "IM",
+    "subType": "Watch",
+    "name": "Galaxy Watch Ultra2",
+    "color": "Titanium Silver",
+    "caseSize": "47mm",
+    "connectivity": "LTE",
+    "isBespokeSKU": false,
+    "isPFDefaultSKU": true
+  }
+]

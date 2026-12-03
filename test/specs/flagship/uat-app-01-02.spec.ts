@@ -32,7 +32,7 @@ describe('UAT_APP_01 / UAT_APP_02', () => {
         const pfPage = new PfPage();
         await cartPage.clearCart();
         await shopPage.openCategory(toShopCategory(product));
-        await pfPage.selectPfCard({ mode: 'exact', product: product.deviceName, exclusiveOnly: false });
+        await pfPage.selectPfCard({ mode: 'exact', product: product.name, exclusiveOnly: false });
         console.log('UAT_APP_01 =============> Start');
         const page = (await getCurrentWebViewPage({ waitMs: 10000 })).page;
         console.log('UAT_APP_01 =============> page: ', page);

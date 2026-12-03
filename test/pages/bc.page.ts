@@ -13,13 +13,16 @@ import { markFailedAndStop } from '../helpers/report.helper';
 import type { CartItemOptions } from './cart.page';
 
 
-/** Fields BC accepts from site JSON / Flagship phone / watch. kind, ram, isPFDefaultSKU are catalog-only. */
+/** Fields BC accepts from site JSON / Flagship phone / watch. ram, isPFDefaultSKU are catalog-only. */
 export type ProductOptionFields = {
   /** Site fixture IM SKU. */
   imSku?: string;
   /** Flagship catalog SKU (same role as imSku). */
   sku?: string;
-  deviceName: string;
+  /** sites-data / legacy */
+  deviceName?: string;
+  /** flagship products use `name` (same role as deviceName) */
+  name?: string;
   color: string;
   storage?: string;
   caseSize?: string;
@@ -68,10 +71,19 @@ export class BcPage extends BasePage {
     }
   }
 
+  /** sites-data uses deviceName; flagship catalog uses name. */
+  private optionProduct(product: ProductOptionFields): ProductOptionFields & { deviceName: string } {
+    return {
+      ...product,
+      deviceName: product.deviceName ?? product.name ?? '',
+    };
+  }
+
   /** Clicks the option chip of each value in the product data; skips a chip not shown on BC. */
   async selectOptions(product: ProductOptionFields): Promise<void> {
+    const data = this.optionProduct(product);
     for (const field of [...OPTION_FIELDS, 'isBespokeSKU'] as const) {
-      const value = product[field];
+      const value = data[field];
       if (!value) {
         continue;
       }
@@ -109,6 +121,7 @@ export class BcPage extends BasePage {
 
   /** Checks the selected chip (or product data) of each option is in the summary, and returns the summary with the selected values. */
   async verifyOptions(product: ProductOptionFields): Promise<BcProductInfo> {
+    const data = this.optionProduct(product);
     const summary = await this.readSummary();
     console.log(`[BC.verifyOptions] summary=${JSON.stringify(summary)}`);
 
@@ -118,12 +131,12 @@ export class BcPage extends BasePage {
       markFailedAndStop([{ label: `${field} not in the BC summary`, pass, detail: `expected "${expected}", actual "${actual}"` }], 'BC.verifyOptions');
     };
 
-    const expectedSku = product.imSku ?? product.sku ?? '';
+    const expectedSku = data.imSku ?? data.sku ?? '';
     check('sku', expectedSku, summary.sku, this.matchesSummary('sku', summary.sku, expectedSku));
 
     const selected: CartItemOptions = {};
     for (const field of OPTION_FIELDS) {
-      const inputData = product[field];
+      const inputData = data[field];
       if (!inputData) {
         continue;
       }

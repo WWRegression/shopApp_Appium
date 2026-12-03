@@ -1,7 +1,13 @@
 /// <reference lib="dom" />
 
 import { AppEnvironment, getRunConfig } from '../../config/run.config';
-import { LoadedSite, SiteFeatureName } from '../../config/site';
+import {
+  isSkuBuyable,
+  markSkuNotBuyable,
+  resolveBuyableSku,
+  LoadedSite,
+  SiteFeatureName,
+} from '../../config/site';
 import {
   getResolvedSkuCache,
   getSkuWithService,
@@ -544,6 +550,8 @@ export interface AddToCartResult {
   ok: boolean;
   status?: number;
   body?: string;
+  /** SKU actually posted (may differ after stg2 canBuy fallback). */
+  sku?: string;
 }
 
 /** Runs in the WebView: POSTs a new cart entry for the given sku/quantity. */
@@ -570,30 +578,60 @@ function addToCartScript(
 
 /** Adds one product to the cart via the OCC API — fast precondition only; use the real BC/PD UI to test that flow itself. */
 export async function addToCart(sku: string, quantity = 1): Promise<AddToCartResult> {
+  const siteCode = getRunConfig().siteCode;
+  let useSku = resolveBuyableSku(siteCode, sku) ?? sku;
+  if (!isSkuBuyable(siteCode, useSku)) {
+    markFailed([{ label: 'entry added', pass: false, detail: `no buyable sku (from ${sku})` }], 'addToCart');
+    return { ok: false, body: 'canBuy=false', sku };
+  }
+  if (useSku !== sku) {
+    console.log(`[addToCart] ${sku} canBuy=false → using ${useSku}`);
+  }
+
   // The API runs in the cart page; another screen (e.g. search after the cart icon check) has no cart page to run it in
   const cartPage = new CartPage();
   if (!(await cartPage.isCartPage())) {
     await cartPage.selectBnbMenu('cart');
   }
   await cartPage.prepareCartPage();
-  const site = getRunConfig().siteCode.toLowerCase();
+  const site = siteCode.toLowerCase();
   const base = `${productApiBase(site)}/${site}`;
 
   await driver.setTimeout({ script: 60000 });
-  const result = await driver.executeAsync<AddToCartResult, [string, string, number]>(
+  let result = await driver.executeAsync<AddToCartResult, [string, string, number]>(
     addToCartScript,
     base,
-    sku,
+    useSku,
     quantity
   );
+
+  // stg2 only: product-missing → canBuy=false, one retry with next sibling
+  if (!result.ok && (result.status === 400 || result.status === 404)) {
+    markSkuNotBuyable(siteCode, useSku);
+    const fallback = resolveBuyableSku(siteCode, useSku);
+    if (fallback && fallback !== useSku) {
+      console.log(`[addToCart] ${useSku} rejected → retry ${fallback}`);
+      useSku = fallback;
+      result = await driver.executeAsync<AddToCartResult, [string, string, number]>(
+        addToCartScript,
+        base,
+        useSku,
+        quantity
+      );
+      if (!result.ok && (result.status === 400 || result.status === 404)) {
+        markSkuNotBuyable(siteCode, useSku);
+      }
+    }
+  }
 
   // Reload to sync the app's own state with the change made behind its back.
   await driver.refresh().catch(() => undefined);
   await driver.pause(2000);
   // await switchToNative();
 
-  markFailed([{ label: 'entry added', pass: result.ok, detail: JSON.stringify(result) }], 'addToCart');
-  return result;
+  const out = { ...result, sku: useSku };
+  markFailed([{ label: 'entry added', pass: out.ok, detail: JSON.stringify(out) }], 'addToCart');
+  return out;
 }
 
 // === 10) Add multiple to cart (IM+HA+VD in one call) ===
@@ -629,20 +667,29 @@ function addMultipleToCartScript(
 
 /** Adds several products (e.g. site.product.imSku + site.product.haSku/vdSku) to the cart in one call via the OCC bulk-add endpoint. */
 export async function addMultipleToCart(skus: string[]): Promise<AddMultipleToCartResult> {
+  const siteCode = getRunConfig().siteCode;
+  const buyable = [
+    ...new Set(skus.map((sku) => resolveBuyableSku(siteCode, sku) ?? sku).filter((sku) => isSkuBuyable(siteCode, sku))),
+  ];
+  if (!buyable.length) {
+    markFailed([{ label: 'entries added', pass: false, detail: 'no buyable skus' }], 'addMultipleToCart');
+    return { ok: false, body: 'no buyable skus' };
+  }
+
   // The API runs in the cart page; another screen has no cart page to run it in
   const cartPage = new CartPage();
   if (!(await cartPage.isCartPage())) {
     await cartPage.selectBnbMenu('cart');
   }
   await cartPage.prepareCartPage();
-  const site = getRunConfig().siteCode.toLowerCase();
+  const site = siteCode.toLowerCase();
   const base = `${productApiBase(site)}/${site}`;
 
   await driver.setTimeout({ script: 60000 });
   const result = await driver.executeAsync<AddMultipleToCartResult, [string, string[]]>(
     addMultipleToCartScript,
     base,
-    skus
+    buyable
   );
 
   // Reload to sync the app's own state with the change made behind its back.
@@ -650,6 +697,7 @@ export async function addMultipleToCart(skus: string[]): Promise<AddMultipleToCa
   await driver.pause(2000);
   await switchToNative();
 
+  // shortcut: bulk endpoint does not say which sku failed — do not mark canBuy on stg2
   markFailed([{ label: 'entries added', pass: result.ok, detail: JSON.stringify(result) }], 'addMultipleToCart');
   return result;
 }

@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { FlagshipProduct, FlagshipSkuFile } from '../../../test/helpers/flagship-sku.helper';
+import type { FlagshipProduct } from '../../../test/helpers/flagship-sku.helper';
 
 const CSV_PATH = path.join(__dirname, 'Products.csv');
-const OUT_DIR = path.join(__dirname, '../skus');
+const OUT_DIR = path.join(__dirname, '../../products/flagship');
 
 const WATCH_CASE_SIZE: Record<string, string> = {
   'SM-L32': '40mm',
@@ -91,7 +91,7 @@ function toProduct(row: CsvRow): { siteCode: string; product: FlagshipProduct } 
     throw new Error(`Row missing Site (sku=${sku})`);
   }
 
-  const deviceName = cell(row, 'Device');
+  const name = cell(row, 'Device');
   const color = cell(row, 'Color');
   const isPFDefaultSKU = isPfDefault(cell(row, 'isDefault', 'isPFDefaultSKU'));
 
@@ -99,9 +99,10 @@ function toProduct(row: CsvRow): { siteCode: string; product: FlagshipProduct } 
     return {
       siteCode,
       product: {
-        kind: 'watch',
         sku,
-        deviceName,
+        type: 'IM',
+        subType: 'Watch',
+        name,
         color,
         caseSize: caseSizeFromWatchSku(sku),
         connectivity: cell(row, 'Connectivity') || cell(row, 'Storage'),
@@ -115,9 +116,10 @@ function toProduct(row: CsvRow): { siteCode: string; product: FlagshipProduct } 
   return {
     siteCode,
     product: {
-      kind: 'phone',
       sku,
-      deviceName,
+      type: 'IM',
+      subType: 'Phone',
+      name,
       color,
       storage: cell(row, 'Storage'),
       ram: cell(row, 'RAM'),
@@ -127,7 +129,8 @@ function toProduct(row: CsvRow): { siteCode: string; product: FlagshipProduct } 
   };
 }
 
-export function convertProductsCsv(csvPath = CSV_PATH, outDir = OUT_DIR): FlagshipSkuFile[] {
+/** Writes data/products/flagship/{SITE}.json as a product array (same shape as prod/stg2 + fs fields). */
+export function convertProductsCsv(csvPath = CSV_PATH, outDir = OUT_DIR): { siteCode: string; products: FlagshipProduct[] }[] {
   if (!fs.existsSync(csvPath)) {
     throw new Error(`CSV not found: ${csvPath}`);
   }
@@ -152,13 +155,13 @@ export function convertProductsCsv(csvPath = CSV_PATH, outDir = OUT_DIR): Flagsh
     }
   }
 
-  const files: FlagshipSkuFile[] = [];
+  const files: { siteCode: string; products: FlagshipProduct[] }[] = [];
   for (const siteCode of [...bySite.keys()].sort()) {
-    const payload: FlagshipSkuFile = { siteCode, products: bySite.get(siteCode) ?? [] };
-    files.push(payload);
+    const products = bySite.get(siteCode) ?? [];
+    files.push({ siteCode, products });
     const outPath = path.join(outDir, `${siteCode}.json`);
-    fs.writeFileSync(outPath, `${JSON.stringify(payload, null, 2)}\n`);
-    console.log(`[flagship-sku] ${siteCode}: ${payload.products.length} products → ${outPath}`);
+    fs.writeFileSync(outPath, `${JSON.stringify(products, null, 2)}\n`);
+    console.log(`[flagship-sku] ${siteCode}: ${products.length} products → ${outPath}`);
   }
 
   return files;

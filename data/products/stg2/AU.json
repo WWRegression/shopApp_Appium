@@ -1,0 +1,38 @@
+[
+    {
+        "sku": "SM-X230NZAAXSA",
+        "type": "IM",
+        "subType": "Phone",
+        "color": "gray",
+        "name": "Galaxy Tab A11+",
+        "storage": "128GB",
+        "scp": false,
+        "tradeIn": false,
+        "sim": false,
+        "eup": false,
+        "canBuy": true
+    },
+    {
+        "sku": "SM-S926BZKAATS",
+        "type": "IM",
+        "subType": "Phone",
+        "color": "Onyx Black",
+        "name": "Galaxy S24+",
+        "storage": "256GB",
+        "scp": true,
+        "tradeIn": true,
+        "sim": false,
+        "eup": false,
+        "canBuy": true
+    },
+    {
+        "sku": "RF65DB965322SA",
+        "type": "HA",
+        "canBuy": true
+    },
+    {
+        "sku": "MZ-77Q1T0BW",
+        "type": "VD",
+        "canBuy": true
+    }
+]

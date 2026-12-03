@@ -1,0 +1,25 @@
+[
+    {
+        "sku": "SM-F976BDGIMEA",
+        "type": "IM",
+        "color": "green shadow",
+        "name": "Galaxy Z Fold8 Ultra",
+        "storage": "256GB",
+        "scp": true,
+        "tradeIn": true,
+        "sim": false,
+        "eup": false
+    },
+    {
+        "sku": "MRA65R85HAUXZN",
+        "type": "VD",
+        "tradeUp": false,
+        "warranty": false
+    },
+    {
+        "sku": "RT38CG6404S9AE",
+        "type": "HA",
+        "tradeUp": false,
+        "warranty": false
+    }
+]

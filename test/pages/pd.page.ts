@@ -235,7 +235,7 @@ export class PdPage extends BasePage {
       return;
     }
 
-    const device = normalizeText(product.deviceName).replace(/\s+/g, '');
+    const device = normalizeText(product.name).replace(/\s+/g, '');
     const caseSize = normalizeText(product.caseSize).replace(/\s+/g, '');
     const candidates = [...(await this.locator.deviceOptionCandidates)];
 
@@ -245,12 +245,12 @@ export class PdPage extends BasePage {
       if (normalized.includes(device) && normalized.includes(caseSize)) {
         await markFailedAndStop(
           () => scrollAndJsClick(el),
-          `[PD][watch] device option not selectable: "${product.deviceName} ${product.caseSize}"`
+          `[PD][watch] device option not selectable: "${product.name} ${product.caseSize}"`
         );
         return;
       }
     }
-    throw new Error(`[PD][watch] device section shown but no option matched "${product.deviceName} ${product.caseSize}"`);
+    throw new Error(`[PD][watch] device section shown but no option matched "${product.name} ${product.caseSize}"`);
   }
 
   private async selectConnectivityIfShown(product: FlagshipWatchProduct): Promise<void> {
@@ -326,7 +326,7 @@ export class PdPage extends BasePage {
       },
     ];
     const fields: [string, string][] = [
-      ['device', product.deviceName],
+      ['device', product.name],
       ['connectivity', product.connectivity],
       ['caseSize', product.caseSize],
     ];

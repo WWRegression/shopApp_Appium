@@ -4,12 +4,14 @@ import { ShopCategory } from '../locators/shop.locator';
 import { SelectedDisplayValues } from '../pages/bc.page';
 import { CartItemOptions } from '../pages/cart.page';
 
-const SKUS_DIR = path.join(__dirname, '../../data/flagship-data/skus');
+const SKUS_DIR = path.join(__dirname, '../../data/products/flagship');
 
+/** Phone row in data/products/flagship/{SITE}.json (array format). */
 export type FlagshipPhoneProduct = {
-  kind: 'phone';
   sku: string;
-  deviceName: string;
+  type: 'IM';
+  subType: 'Phone';
+  name: string;
   color: string;
   storage: string;
   ram: string;
@@ -18,10 +20,12 @@ export type FlagshipPhoneProduct = {
   connectivity?: string;
 };
 
+/** Watch row in data/products/flagship/{SITE}.json. */
 export type FlagshipWatchProduct = {
-  kind: 'watch';
   sku: string;
-  deviceName: string;
+  type: 'IM';
+  subType: 'Watch';
+  name: string;
   color: string;
   caseSize: string;
   connectivity: string;
@@ -31,14 +35,13 @@ export type FlagshipWatchProduct = {
 
 export type FlagshipProduct = FlagshipPhoneProduct | FlagshipWatchProduct;
 
-export type FlagshipSkuFile = {
-  siteCode: string;
-  products: FlagshipProduct[];
-};
-
 let cache: Map<string, FlagshipProduct[]> | undefined;
 
-/** Flagship products for a site (`data/flagship-data/skus/{SITE}.json`). Missing file → []. */
+function isWatch(p: FlagshipProduct): p is FlagshipWatchProduct {
+  return p.subType === 'Watch';
+}
+
+/** Flagship products for a site (`data/products/flagship/{SITE}.json` array). Missing file → []. */
 export function loadFlagshipProducts(siteCode: string): FlagshipProduct[] {
   const code = siteCode.toUpperCase();
   if (!cache) {
@@ -55,14 +58,14 @@ export function loadFlagshipProducts(siteCode: string): FlagshipProduct[] {
     return [];
   }
 
-  const payload = JSON.parse(fs.readFileSync(filePath, 'utf8')) as FlagshipSkuFile;
-  const products = payload.products ?? [];
+  const payload = JSON.parse(fs.readFileSync(filePath, 'utf8')) as FlagshipProduct[];
+  const products = Array.isArray(payload) ? payload : [];
   cache.set(code, products);
   return products;
 }
 
 export function toShopCategory(product: FlagshipProduct): ShopCategory {
-  return product.kind === 'watch' ? 'watch' : 'mobile';
+  return isWatch(product) ? 'watch' : 'mobile';
 }
 
 /** Cart line fields aligned with BC verifyOptionFields (sku checked separately via verifySku). */
@@ -70,16 +73,16 @@ export function toCartItemOptions(
   product: FlagshipProduct,
   selected?: SelectedDisplayValues
 ): CartItemOptions {
-  if (product.kind === 'watch') {
+  if (isWatch(product)) {
     return {
-      deviceName: selected?.device ?? product.deviceName,
+      deviceName: selected?.device ?? product.name,
       color: selected?.color ?? product.color,
       caseSize: selected?.caseSize ?? product.caseSize,
       connectivity: selected?.connectivity ?? product.connectivity,
     };
   }
   return {
-    deviceName: selected?.device ?? product.deviceName,
+    deviceName: selected?.device ?? product.name,
     color: selected?.color ?? product.color,
     storage: product.storage, // cart shows capacity only, not BC "256 GB｜12 GB"
     ...(product.connectivity || selected?.connectivity

@@ -1,0 +1,25 @@
+[
+    {
+        "sku": "SM-F971BZGHATS",
+        "type": "IM",
+        "color": "pistachio",
+        "name": "Galaxy Z Fold8",
+        "storage": "1TB",
+        "scp": true,
+        "tradeIn": true,
+        "sim": true,
+        "eup": false
+    },
+    {
+        "sku": "QA55LS03HEWXXY",
+        "type": "VD",
+        "tradeUp": true,
+        "warranty": false
+    },
+    {
+        "sku": "RF71DG9HC3B1SA",
+        "type": "HA",
+        "tradeUp": true,
+        "warranty": false
+    }
+]
