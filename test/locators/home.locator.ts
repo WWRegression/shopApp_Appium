@@ -45,6 +45,7 @@ export class HomeLocator {
       or @content-desc = '送出'
       or @content-desc = 'Áp dụng'
       or @content-desc = 'Tillämpa'
+      or @content-desc = '应用'
       ]`);
   }
 
