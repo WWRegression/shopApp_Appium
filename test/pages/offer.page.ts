@@ -190,8 +190,8 @@ export class OfferPage extends ShopPage {
       'verifyAllOffersTabSelected'
     );
   }
-
-    /** Names of every category tab, collected while scrolling the tab row. */
+  
+   /** Names of every category tab, collected while scrolling the tab row. */
   async getCategoryTabNames(): Promise<string[]> {
     const names: string[] = [];
     let total = 0;
@@ -209,10 +209,10 @@ export class OfferPage extends ShopPage {
       for (let index = 0; index < count; index++) {
         const tab = this.locator.categoryTabs[index];
         if (!total) {
-          // "Tab 1 of 5" / "علامة التبويب 1 من 6" -> last number = total
+          // Text after the name: "Tab 1 of 5", "1 من 6" (total last) or "11/1. lap" (total first) -> the biggest number is the total
           const desc = (await tab.getAttribute('content-desc').catch(() => '')) ?? '';
-          const numbers = desc.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))).match(/\d+/g);
-          total = numbers ? Number(numbers[numbers.length - 1]) : 0;
+          const numbers = desc.split('\n').slice(1).join(' ').replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))).match(/\d+/g);
+          total = numbers ? Math.max(...numbers.map(Number)) : 0;
         }
         const name = await this.getCategoryTabName(tab);
         if (name && !names.includes(name)) names.push(name);
@@ -319,7 +319,7 @@ export class OfferPage extends ShopPage {
   /** Swipes down until the T&C at the bottom of Offers is shown. */
   private async swipeToTerms(): Promise<boolean> {
     await switchToNative();
-    const shown = await quickSwipeUntilVisible(this.locator.tncSection, 20);
+    const shown = await quickSwipeUntilVisible(this.locator.tncSection, 40);
     // A header peeking just above BNB (BE: 24px) does not open on tap
     if (shown && (await this.locator.tncSection.getSize('height').catch(() => 0)) < 100) {
       await swipeByBoundary('up', 0.3);
