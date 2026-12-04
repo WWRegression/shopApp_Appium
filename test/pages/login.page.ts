@@ -4,7 +4,7 @@ import { OnboardingPage } from './onboarding.page';
 import { LoginLocator } from '../locators/login.locator';
 import { isStgEnvironment } from '../helpers/env.helper';
 import { getRunConfig } from '../../config/run.config';
-import { switchToNative, switchToWebView, targetPackage} from '../helpers/context.helper';
+import { switchToNative, switchToWebView, targetPackage } from '../helpers/context.helper';
 import {
   clearPackage,
   forceStopPackage,
@@ -108,7 +108,7 @@ export class LoginPage extends BasePage {
       );
       // OK button overlaps the navigation bar, so submit with ENTER
       await driver.pressKeyCode(KEYCODE_ENTER);
-      await waitForDisplayedOrFalse(this.locator.settingAddedSamsungAccount, {reverse: true, timeout: 5000 });
+      await waitForDisplayedOrFalse(this.locator.settingAddedSamsungAccount, { reverse: true, timeout: 5000 });
     } else {
       console.log('[signOutOnDevice] no Samsung account on device');
     }
@@ -132,7 +132,7 @@ export class LoginPage extends BasePage {
       console.log('[signInOnDevice] adding Samsung account');
       await clickIfDisplayed(this.locator.settingsAddAccount, 5000);
       await clickIfDisplayed(this.locator.settingAddSamsungAccount, 5000);
-      await this.ssoLoginWithGmail();      
+      await this.ssoLoginWithGmail();
       await clickIfDisplayed(this.locator.ssoSamsungPassCancelButton, 5000);
       await clickIfDisplayed(this.locator.ssoSamsungCloudOkButton, 5000);
 
@@ -318,6 +318,21 @@ export class LoginPage extends BasePage {
     await this.loginOnSelectProfileForIn();
   }
 
+  /**
+   * US first-launch Select Store (Auto Test / EPP): pick the store and Sign In.
+   * Skips when the screen is not shown.
+   */
+  async selectStoreAndSignInIfShown(storeLabel = 'Samsung Online Store', timeoutMs = 10000): Promise<void> {
+    await switchToNative();
+    if (!(await waitForDisplayedOrFalse(this.locator.selectStoreTitle, { timeout: timeoutMs }))) {
+      console.log('[selectStoreAndSignInIfShown] Select Store not shown — skipped');
+      return;
+    }
+    await clickElement(this.locator.selectStoreOption(storeLabel), { timeout: 5000 });
+    await clickElement(this.locator.selectStoreSignInButton, { timeout: 5000 });
+    console.log(`[selectStoreAndSignInIfShown] selected "${storeLabel}" and Sign In`);
+  }
+
   // --- SSO ---
 
   /** Samsung account login with this.emailAccount(). */
@@ -347,7 +362,7 @@ export class LoginPage extends BasePage {
     console.log('[ssoLoginWithEmail] end');
   }
 
-   /** Post-SSO: Check all → Scroll down(if any) → Agree → Cancel(if any). */
+  /** Post-SSO: Check all → Scroll down(if any) → Agree → Cancel(if any). */
 
   /** Logs in with the email account only when the Samsung account SSO screen shows (no device account, e.g. IN guest); skipped otherwise. */
   async ssoLoginWithEmailIfShown(): Promise<void> {
@@ -397,7 +412,7 @@ export class LoginPage extends BasePage {
       console.log(`[${tag}] terms: Scroll down tapped`);
     }
     const checkbox = this.locator.ssoAllAgreeCheckbox;
-    if (await waitForDisplayedOrFalse(checkbox,{ timeout: 5000 })) {
+    if (await waitForDisplayedOrFalse(checkbox, { timeout: 5000 })) {
       if ((await checkbox.getAttribute('checked').catch(() => 'true')) !== 'true') {
         await checkbox.click().catch(() => undefined);
         console.log(`[${tag}] terms: all agree checked`);
@@ -412,7 +427,7 @@ export class LoginPage extends BasePage {
       console.log(`[${tag}] terms: Agree tapped`);
     }
 
-    if (await clickIfDisplayed(this.locator.ssoSamsungPassCancelButton,5000)) {
+    if (await clickIfDisplayed(this.locator.ssoSamsungPassCancelButton, 5000)) {
       console.log(`[${tag}] simple login prompt: Cancel tapped`);
     }
   }

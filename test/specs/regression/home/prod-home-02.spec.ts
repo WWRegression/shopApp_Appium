@@ -29,6 +29,7 @@ describe('PROD_HOME_02', () => {
       await onboardingPage.agreeToPrivacyAndTerms();
       await onboardingPage.selectNotification('no');
       await onboardingPage.clickGetStarted();
+      await loginPage.selectStoreAndSignInIfShown();
 
       await loginPage.clickLoginBtnOnLoginPageForCnIn();
       await loginPage.skipPurpose();
@@ -40,6 +41,7 @@ describe('PROD_HOME_02', () => {
       await homePage.configureUniversalBuild();
       await onboardingPage.selectTrustArcCookieIfShown('accept');
       await loginPage.loginOnSelectProfileIfShown();
+      await loginPage.selectStoreAndSignInIfShown();
       await loginPage.skipPurpose();
 
       await mypagePage.openPushNotificationMenu();

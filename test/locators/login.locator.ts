@@ -2,7 +2,7 @@ const SAMSUNG_ACCOUNT_PACKAGE = '@package="com.osp.app.signin"';
 const SETTINGS_PACKAGE = '@package="com.android.settings"';
 
 export class LoginLocator {
-  
+
 
   /** Country row on the login boarding page. Tapping it opens the country list. */
   get splashCountryButton() {
@@ -62,6 +62,20 @@ export class LoginLocator {
 
   get selectProfileContinueButton() {
     return $(`//android.widget.Button[@content-desc = 'Continue']`);
+  }
+
+  /** First-launch Select Store title (US Auto Test / EPP picker). */
+  get selectStoreTitle() {
+    return $(`//android.view.View[@content-desc = 'Select Store']`);
+  }
+
+  /** Store row on the first-launch Select Store screen. */
+  selectStoreOption(label: string) {
+    return $(`//android.widget.ImageView[@content-desc = '${label}']`);
+  }
+
+  get selectStoreSignInButton() {
+    return $(`//android.widget.Button[@content-desc="Sign in"]`);
   }
 
   get loginPageLoginButton() {
@@ -158,7 +172,7 @@ export class LoginLocator {
     );
   }
 
-/* settings package -------------------------------------------------------------*/
+  /* settings package -------------------------------------------------------------*/
   get settingAddedSamsungAccount() {
     return $(`//android.widget.TextView[${SETTINGS_PACKAGE} and @resource-id="android:id/summary" and @text="Samsung account"]`);
   }
@@ -178,9 +192,9 @@ export class LoginLocator {
   get settingRemoveConfirmButton() {
     return $(`//android.widget.Button[${SETTINGS_PACKAGE} and @text = 'Remove']`);
   }
-/* end of settings package -------------------------------------------------------------*/
+  /* end of settings package -------------------------------------------------------------*/
 
-/* sso package -------------------------------------------------------------*/
+  /* sso package -------------------------------------------------------------*/
   get ssoAccountUserName() {
     return $(`//android.widget.TextView[${SAMSUNG_ACCOUNT_PACKAGE} and contains(@resource-id, 'user_name')]`);
   }
@@ -246,9 +260,9 @@ export class LoginLocator {
   get ssoPwNextButton() {
     return $(`//android.widget.Button[${SAMSUNG_ACCOUNT_PACKAGE} and contains(@resource-id,"pwNextButton")]`);
   }
-/* end of sso package -------------------------------------------------------------*/
+  /* end of sso package -------------------------------------------------------------*/
 
-//wds login
+  //wds login
   get wdsLoginPage() {
     return $(
       "//*[@class='android.webkit.WebView' and (@text='WMC' or @text='Sign In' or .='WMC' or .='Sign In')] | //*[@content-desc='Sign-in']"

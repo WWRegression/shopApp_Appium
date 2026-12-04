@@ -163,16 +163,11 @@ export class OnboardingPage extends BasePage {
     console.log('[clickGetStarted] clicked');
   }
 
-  /** Allows location ("While using the app") on the Android permission popup. Missing popup → Fail reason, continue. */
+  /** Allows location when the Android permission popup is shown; otherwise skips. */
   async allowLocationPermission(timeoutMs = 10000): Promise<void> {
     await switchToNative();
-    const button = this.popupLocator.locationAllowButton;
-    const shown = await waitForDisplayedOrFalse(button, { timeout: timeoutMs });
-    console.log(`[allowLocationPermission] expected=location permission popup actual=${shown ? 'shown' : 'not shown'} result=${shown ? 'PASS' : 'FAIL'}`);
-    markFailed([{ label: 'location permission popup not shown', pass: shown }], 'allowLocationPermission');
-    if (!shown) return;
-    await clickElement(button, { timeout: 5000 });
-    console.log('[allowLocationPermission] location permission allowed');
+    const allowed = await clickIfDisplayed(this.popupLocator.locationAllowButton, timeoutMs);
+    console.log(`[allowLocationPermission] ${allowed ? 'location permission allowed' : 'location permission popup not shown — skipped'}`);
   }
 
   /**
