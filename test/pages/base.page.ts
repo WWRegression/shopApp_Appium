@@ -181,6 +181,7 @@ export class BasePage {
 		],
 		'CHAT': [
 			"Chat",
+      "Chat with samsung Expert",
 			"دردشة",
 			"Clavardage",
 			"Live-Chat",
@@ -207,6 +208,7 @@ export class BasePage {
       const popups = [
         this.popupLocator.notificationDenyButton,
         this.popupLocator.locationAllowButton,
+        this.popupLocator.noThanksButton,
         this.popupLocator.adSkipButton,
         this.popupLocator.adCloseButton,
         this.popupLocator.assuranceCancelButton,
@@ -228,6 +230,10 @@ export class BasePage {
     }
     if (await this.isPermissionPopupShown()) {
       await this.dismissPermissionPopups(1000);
+      return true;
+    }
+    // In-app location sheet (launch, after login, after Universal Build Config reloads the app)
+    if (await this.dismissNoThanksIfShown()) {
       return true;
     }
     // Adobe Assurance is a separate screen over the app and can open on any restart
@@ -306,7 +312,18 @@ export class BasePage {
     }
   }
 
+  /** Clicks the location sheet's "No thanks" when it is on screen. timeout waits for it to appear; 0 only clicks what is already shown. */
+  async dismissNoThanksIfShown(timeout = 7000): Promise<boolean> {
+    await switchToNative();
+    const clicked = await clickIfDisplayed(this.popupLocator.noThanksButton, timeout);
+    if (clicked) {
+      console.log("[dismissNoThanksIfShown] clicked 'No thanks'");
+    }
+    return clicked;
+  }
+
   async dismissOverlays(): Promise<void> {
+    await this.dismissNoThanksIfShown();
     await this.dismissPopupIfShown();
     await this.dismissCookieIfShown();
     // Promotion bottom sheet (first launch on US, CN) — after the cookie popup, whose X the same locator matches
