@@ -161,6 +161,8 @@ export class MypageProfilePage extends BasePage {
     const { customer, shipping, phoneCountryCode } = getSiteData();
     // A picked address suggestion fills the fields below it, so afterwards only the empty ones are typed
     const picked = await this.checkoutPage.pickSuggestedAddress(form, shipping.searchText);
+    // Type first: the number is checked against it, and an only-empty fill keeps the default type (CO Cédula)
+    await this.checkoutPage.selectDocumentType(form, customer.documentType);
     await this.checkoutPage.fillFormFields(
       form,
       [

@@ -253,6 +253,10 @@ export class CheckoutLocator {
     return $('app-customer-address-v2 input[name="searchAddress"]');
   }
 
+  get deliverySelectedSavedAddress() {
+    return $('//app-customer-address-v2//mat-radio-button[contains(@class, "mat-mdc-radio-checked")][.//input[starts-with(@name, "mat-radio-group")]]');
+  }
+
   get deliveryAddressCardCn() {
     return $('app-address-list-cn .address-box');
   }
@@ -275,6 +279,10 @@ export class CheckoutLocator {
 
   get billingAddressLine() {
     return $('app-billing-address-v2 input[name="line1"], app-billing-address-v2 mat-select[name="line1"]');
+  }
+
+  get billingSelectedSavedAddress() {
+    return $('//app-billing-address-v2//mat-radio-button[contains(@class, "mat-mdc-radio-checked")][.//input[starts-with(@name, "mat-radio-group")]]');
   }
 
   get billingAddressSection() {

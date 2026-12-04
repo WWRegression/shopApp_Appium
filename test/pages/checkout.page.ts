@@ -390,7 +390,10 @@ export class CheckoutPage extends BasePage {
         await driver.keys('Escape').catch(() => undefined);
       }
     }
-    const match = value ? $(`//mat-option[contains(., "${value}")]`) : undefined;
+    // Case-insensitive: CO address book shows "Pasaporte", checkout "Número de pasaporte"
+    const match = value
+      ? $(`//mat-option[contains(translate(., 'ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÓÚÑ', 'abcdefghijklmnopqrstuvwxyzáéíóúñ'), "${value.toLowerCase()}")]`)
+      : undefined;
     // The placeholder option shows before the dependent options load (MX Colonia), so the value's option is awaited
     const matched = Boolean(match && (await match.waitForExist({ timeout: 3000 }).then(() => true, () => false)));
     if (matchOnly && !matched) {
@@ -476,7 +479,7 @@ export class CheckoutPage extends BasePage {
   }
 
   /** Selects the document type; the select starts with a default (ES "NIF/NIE", PE "DNI"), so fillFormFields would skip it. */
-  private async selectDocumentType(formId: CheckoutFormId, documentType: string | undefined): Promise<void> {
+  async selectDocumentType(formId: string, documentType: string | undefined): Promise<void> {
     const typeField = (await this.getFieldDescriptors(formId)).find((d) => d.key === 'identificationtype' && d.visible);
     if (typeField && documentType) {
       await this.fillSelectField(this.locator.fieldsIn(formId)[typeField.index], documentType, true);
@@ -827,6 +830,8 @@ export class CheckoutPage extends BasePage {
         await scrollAndJsClick(this.locator.editCustomerDetailsButton);
       } else {
         await this.selectDeliveryOptionIfPresent();
+        // The saved document number is checked against the type, whose default (CO Cédula) rejects the passport number
+        await this.selectDocumentType('app-customer-info-v2', getSite().customer.documentType);
         // An empty contact phone blocks Next (JP); the read value stays empty, so the phone check still fails
         await this.fillFormFields('app-customer-info-v2', [[getSite().customer.mobile, ['phone']]], { onlyEmpty: true });
         // MX asks the terms again when the contact step is reopened
@@ -847,7 +852,7 @@ export class CheckoutPage extends BasePage {
     const actual = (await this.locator.deliveryAddressCardCn.isExisting().catch(() => false))
       ? await getElementLabel(this.locator.deliveryAddressCardCn)
       : await this.readAddressLine(
-        [this.locator.deliveryAddressLine, this.locator.deliveryAddressSearchInput],
+        [this.locator.deliveryAddressLine, this.locator.deliveryAddressSearchInput, this.locator.deliverySelectedSavedAddress],
         this.locator.deliverySavedAddressOption,
         this.locator.deliveryAddressEditButton
       );
@@ -889,7 +894,11 @@ export class CheckoutPage extends BasePage {
       await this.waitForPageStable();
       await this.locator.billingAddressEditButton.waitForExist({ timeout: 3000 }).catch(() => undefined);
     }
-    const actual = await this.readAddressLine([this.locator.billingAddressLine], this.locator.billingSavedAddressOption, this.locator.billingAddressEditButton);
+    const actual = await this.readAddressLine(
+      [this.locator.billingAddressLine, this.locator.billingSelectedSavedAddress],
+      this.locator.billingSavedAddressOption,
+      this.locator.billingAddressEditButton
+    );
     this.verifyAddressLine('billing', address1, actual, 'verifyBillingAddressOnCheckout');
   }
 
@@ -949,6 +958,7 @@ export class CheckoutPage extends BasePage {
   /**
    * Address line of a section: its visible Saved address is selected, Edit opens the address when the line is hidden,
    * then the value is awaited (CZ fills it a few seconds late). A hidden Saved address radio is not touched: on CZ it clears the form.
+   * CO lists saved addresses as radios with no line or Edit, so the selected one's text is read.
    */
   private async readAddressLine(lines: ChainablePromiseElement[], savedOption: ChainablePromiseElement, editButton: ChainablePromiseElement): Promise<string> {
     const shownLine = async () => {
