@@ -15,12 +15,23 @@ export class SearchLocator {
     return $$(this.searchInputSelector);
   }
 
+  // private get searchInputSelector() {
+  //   // Under header only: EditText (IN) or View whose desc contains search/搜索 (not the Search icon Button).
+  //   return (
+  //     `${HEADER_REGION_XPATH}//android.view.View[` +
+  //     `contains(translate(@content-desc,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'search')` +
+  //     ` or contains(@content-desc,'搜索')] | //android.widget.EditText`
+  //   );
+  // }
   private get searchInputSelector() {
     // Under header only: EditText (IN) or View whose desc contains search/搜索 (not the Search icon Button).
-    return (
-      `${HEADER_REGION_XPATH}//android.view.View[` +
+    const descMatch =
       `contains(translate(@content-desc,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'search')` +
-      ` or contains(@content-desc,'搜索')]`
+      ` or contains(@content-desc,'搜索')`;
+  
+    return (
+      `${HEADER_REGION_XPATH}//android.view.View[${descMatch}]` +
+      ` | //android.widget.EditText`
     );
   }
 

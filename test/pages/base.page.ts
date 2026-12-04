@@ -58,7 +58,10 @@ export class BasePage {
 			'Startseite',
 			'בית',
 			'ホーム',
-			'Início'
+			'Início',
+// stg env
+      'House_test',
+      'test_الرئيسية'
 		],
 		'SHOP': [
 			'Shop',
@@ -79,7 +82,9 @@ export class BasePage {
 			'หมวดสินค้า',
 			'Mağaza',
 			'商店',
-      'Shoppa'
+      'Shoppa',
+// stg env
+      'test_تسوق'
 		],
 		'OFFERS': [
 			'Offers',
@@ -104,7 +109,10 @@ export class BasePage {
 			'Erbjudanden',
 			'โปรโมชัน',
 			'Kampanyalar',
-			'Ưu đãi'
+			'Ưu đãi',
+// stg env
+      'Off',
+      'test_العروض'
 		],
 		'CART': [
 			'Cart',
@@ -154,7 +162,9 @@ export class BasePage {
 			'Pagina mea',
 			'หน้าของฉัน',
 			'Hesabım',
-			'Trang của tôi'
+			'Trang của tôi',
+// stg env
+      'mein account'
 		],
 		'CHECKOUT': [
 			'إتمام عملية الشراء',

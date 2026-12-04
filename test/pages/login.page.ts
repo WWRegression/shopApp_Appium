@@ -453,15 +453,19 @@ export class LoginPage extends BasePage {
 
   // --- Guest ---
 
-  /** Taps "Continue as guest" on the login page and verifies Home; the login page can ignore the first tap right after launch, so it retries once. */
-  async continueAsGuest(): Promise<void> {
+  /**
+   * Taps "Continue as guest" on the login page and verifies Home.
+   * After a country change the login page reloads, so the button is awaited before the tap.
+   * The page can ignore the first tap right after launch, so it retries once.
+   */
+  async continueAsGuest(timeoutMs = 20000): Promise<void> {
     await switchToNative();
     // The CN login page slider never goes idle, so every action here would wait out the idle timeout
     const homeShown = await withoutIdleWait(async () => {
       // An ad overlay ("SHOP NOW") can cover the login page and swallow the tap; only its X — the broad closeButton matches the CN guest button
       await clickIfDisplayed(this.popupLocator.adCloseButton);
       await markFailedAndStop(
-        () => clickElement(this.locator.continueAsGuestButton, { timeout: 1000 }),
+        () => clickElement(this.locator.continueAsGuestButton, { timeout: timeoutMs }),
         '[continueAsGuest] Continue as guest button not found on the login page'
       );
       console.log('[continueAsGuest] guest button tapped');
