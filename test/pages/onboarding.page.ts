@@ -63,6 +63,29 @@ export class OnboardingPage extends BasePage {
       return;
     }
     await switchToNative();
+
+    // US: Cookie Preference Settings > tap YES/NO based on choice > Save
+    if (getSiteData().siteCode === 'US') {
+      const opened = await clickIfDisplayed(this.locator.trustArcCookieUsEntry, 10000);
+      console.log(`[selectTrustArcCookie] US Cookie Preference Settings ${opened ? 'clicked' : 'not shown'}`);
+      const usChoice = choice === 'accept' ? 'YES' : 'NO';
+      const options = this.locator.trustArcUsChoiceOptions(usChoice);
+      const count = await options.length;
+      markFailed(
+        [{ label: 'TrustArc cookie not found on US', pass: count > 0 }],
+        'selectTrustArcCookie'
+      );
+      if (!count) {
+        return;
+      }
+      for (let i = 0; i < count; i += 1) {
+        await clickElement(options[i], { timeout: 5000 }).catch(() => undefined);
+        console.log(`[selectTrustArcCookie] US checkbox ${i} clicked (${usChoice})`);
+      }
+      await clickIfDisplayed(this.locator.trustArcUsSaveButton, 5000);
+      return;
+    }
+
     // The consent WebView opens a moment after the country is confirmed
     await waitForDisplayedOrFalse(this.locator.trustArcWebView, { timeout: 3000 });
     const button = choice === 'accept' ? this.locator.trustArcAcceptButton : this.locator.trustArcDeclineButton;

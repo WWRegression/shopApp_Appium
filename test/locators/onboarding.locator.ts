@@ -44,6 +44,23 @@ export class OnboardingLocator {
     return $(`//android.webkit.WebView[contains(@resource-id, 'truste_web_view')]`);
   }
 
+  /** US only: opens the TrustArc consent from the Cookie Preference Settings entry */
+  get trustArcCookieUsEntry() {
+    return $(
+      `//*[@class='android.widget.TextView' and (@text='Cookie Preference Settings' or .='Cookie Preference Settings')]`
+    );
+  }
+
+  /** US TrustArc select YES/NO options */
+  trustArcUsChoiceOptions(choice: 'YES' | 'NO') {
+    return $$(`//*[@class='android.view.View' and (@text='${choice}' or .='${choice}')]`);
+  }
+
+  /** US TrustArc Save after choosing YES/NO. */
+  get trustArcUsSaveButton() {
+    return $(`//android.widget.Button[contains(@text, 'Save')]`);
+  }
+
   /** TrustArc consent "Accept all" */
   get trustArcAcceptButton() {
     return $(
