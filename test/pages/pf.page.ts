@@ -914,11 +914,11 @@ export class PfPage extends BasePage {
     // Services carry a non-SM code on their own desc line, e.g. "P-GT-LCXOS2EW" (AE repair / battery replacement).
     const ownSku = this.cardSku(card.desc) || (ownLines.find((line) => /^(?=.*\d)(?=.*[A-Z])[A-Z0-9]+(?:-[A-Z0-9]+)+$/.test(line)) ?? '');
     const sku = ownSku || this.cardSku(wishlist?.desc ?? '');
-    // BE writes the price as a bare number: "Black friday deal\n1409\nétait de 1549\nSM-…".
-    // Trusted only on a desc that also carries the SKU, so a number elsewhere is never read as a price.
-    const barePrice = ownSku ? ownLines.find((line) => /^\d{1,3}(?:[.\s  ]?\d{3})*(?:[.,]\d{1,2})?$/.test(line)) : undefined;
-    // BE_FR puts the bare number on its own child ("2799") and the SKU only on the wishlist
-    const childBarePrice = sku ? nodes.find((node) => /^\d{1,3}(?:[.\s  ]?\d{3})*(?:[.,]\d{1,2})?$/.test(node.desc.trim()))?.desc : undefined;
+    // BE writes the price as a bare number: "Black friday deal\n1409\nétait de 1549\nSM-…", BE_FR "Holiday deal\n1999" or a child "2799".
+    // Trusted only on a card that has a SKU (its own desc or the wishlist), so a number elsewhere is never read as a price.
+    const isBarePrice = (text: string) => /^\d{1,3}(?:[.\s  ]?\d{3})*(?:[.,]\d{1,2})?$/.test(text.trim());
+    const barePrice = sku ? ownLines.find(isBarePrice) : undefined;
+    const childBarePrice = sku ? nodes.find((node) => isBarePrice(node.desc))?.desc : undefined;
     // A child price node may be a badge ("SAVE $ 350.00") placed before the real price ("$ 1249.99\n$ 1599.99"), so prefer one with a bare price line
     const childPrices = nodes.map((node) => node.desc).filter((desc) => isPriceLabel(desc));
     const childPrice = childPrices.find((desc) => desc.split(/\r?\n/).some((line) => isPriceLabel(line) && !/\p{L}{4,}/u.test(line))) ?? childPrices[0];
@@ -933,7 +933,7 @@ export class PfPage extends BasePage {
 
     // A desc with neither price nor SKU is the title itself (list cards, CN), whatever its wording.
     // A price/SKU desc never holds the title, only promos ("-10% met bf26"); its title is a child, or off screen until a later scroll.
-    const descIsTitle = !ownSku && !ownLines.some((line) => isPriceLabel(line));
+    const descIsTitle = !ownSku && !barePrice && !ownLines.some((line) => isPriceLabel(line));
     const ownTitle = descIsTitle ? ownLines.find((line) => this.isProductLabel(line)) : undefined;
     const childTitle = this.cardTitleChild(card);
     const name = ownTitle ?? childTitle ?? '';
