@@ -299,18 +299,29 @@ export function getScrolledDistanceBetween(before: AreaContent, after: AreaConte
     }
   }
   if (shifts.length > 0) {
-    // A repeated text can pair with the wrong one: take the most common shift, the one nearest the expected distance on a tie (FR repeated paragraphs)
-    const count = (n: number) => shifts.filter((s) => s === n).length;
-    return shifts.reduce((a, b) =>
-      count(b) > count(a) || (count(b) === count(a) && Math.abs(b - expected) < Math.abs(a - expected)) ? b : a
-    );
+    // A repeated text can pair with the wrong one (FR repeated paragraphs)
+    return mostCommonShift(shifts, expected);
   }
-  // No whole text edge (a paragraph longer than the area): use a same-named button, else the expected distance
+  // No whole text edge (a paragraph longer than the area, SA_EN links only): pair same-named whole buttons
+  const buttonShifts: number[] = [];
   for (const button of after.buttons.filter((b) => !b.cutTop && !b.cutBottom)) {
-    const shift = before.buttons.filter((p) => p.name === button.name).map((p) => p.top - button.top).find((s) => Math.abs(s - expected) < 60);
-    if (shift !== undefined) {
-      return shift;
+    for (const prev of before.buttons.filter((p) => p.name === button.name && !p.cutTop && !p.cutBottom)) {
+      buttonShifts.push(prev.top - button.top);
     }
   }
-  return expected;
+  if (buttonShifts.length === 0) {
+    return expected;
+  }
+  // A shift shared by two or more pairs, or one near the expected distance; else the expected distance
+  const best = mostCommonShift(buttonShifts, expected);
+  const shared = buttonShifts.filter((s) => s === best).length >= 2;
+  return shared || Math.abs(best - expected) < 60 ? best : expected;
+}
+
+/** Most common shift; on a tie, the one nearest the expected distance. */
+function mostCommonShift(shifts: number[], expected: number): number {
+  const count = (n: number) => shifts.filter((s) => s === n).length;
+  return shifts.reduce((a, b) =>
+    count(b) > count(a) || (count(b) === count(a) && Math.abs(b - expected) < Math.abs(a - expected)) ? b : a
+  );
 }
