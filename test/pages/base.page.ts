@@ -253,7 +253,7 @@ export class BasePage {
       await clickIfDisplayed(this.popupLocator.assuranceCancelButton, 1000);
       return true;
     }
-    if ((await clickIfDisplayed(this.popupLocator.adSkipButton)) || (await clickIfDisplayed(this.popupLocator.adCloseButton))) {
+    if ((await clickIfDisplayed(this.popupLocator.adSkipButton)) || (await clickIfDisplayed(this.popupLocator.adCloseButton)) || (await clickIfDisplayed(this.popupLocator.closeButton))) {
       return true;
     }
     // The Insider web banner sits over the welcome promo — close it first so the promo X does not tap the banner
