@@ -213,6 +213,10 @@ export class LoginLocator {
     return $(`//android.widget.Button['${SAMSUNG_ACCOUNT_PACKAGE}' and @text = 'Cancel']`);
   }
 
+  get ssoSamsungCloudOkButton() {
+    return $(`//android.widget.Button['${SAMSUNG_ACCOUNT_PACKAGE}' and @text = 'OK']`);
+  }
+
   get ssoSignOutButton() {
     return $(`//android.widget.Button[${SAMSUNG_ACCOUNT_PACKAGE} and @text = 'Sign out']`);
   }

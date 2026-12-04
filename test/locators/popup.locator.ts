@@ -124,6 +124,11 @@ export class PopupLocator {
     return $(`//*[@resource-id = 'com.android.permissioncontroller:id/permission_allow_foreground_only_button']`);
   }
 
+  /** In-app location sheet. Shown on launch, after login, and after Universal Build Config reloads the app. */
+  get noThanksButton() {
+    return $(`//android.widget.Button[normalize-space(@text)='No thanks' or normalize-space(@text)='No, thanks']`);
+  }
+
   get cookieAcceptButton() {
     return $(
      `//android.widget.Button[

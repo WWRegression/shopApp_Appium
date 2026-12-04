@@ -1,7 +1,8 @@
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { getRunConfig } from '../../config/run.config';
-import { targetPackage } from './context.helper';
+import { BasePage } from '../pages/base.page';
+import { switchToNative, targetPackage } from './context.helper';
 
 const execFileAsync = promisify(execFile);
 const ADB_TIMEOUT_MS = 15000;
@@ -76,6 +77,9 @@ export async function startActivityByAction(action: string): Promise<void> {
 export async function restartApp(appPackage = targetPackage()): Promise<void> {
   await forceStopPackage(appPackage);
   await driver.activateApp(appPackage);
+  await switchToNative();
+  // Click only when the sheet is already up. A wait here blocks the location permission the onboarding cases still check.
+  await new BasePage().dismissNoThanksIfShown();
 }
 
 /** Process id of the given app package (defaults to the current site's target package). */

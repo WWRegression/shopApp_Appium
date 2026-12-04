@@ -39,6 +39,8 @@ export class HomePage extends BasePage {
 
   /** The cookie popup must show after the initial setup (TrustArc sites already answered it); then closes it. */
   async verifyAndCloseCookiePopup(): Promise<void> {
+    // The location sheet often covers the first screen after Get Started
+    await this.dismissNoThanksIfShown(10000);
     // Only the sites marked in site data (initialSetup.cookiePopup) must show it
     if (!getSiteData().initialSetup?.cookiePopup) {
       console.log('[verifyAndCloseCookiePopup] cookie popup is not required for this site — skipped');
@@ -88,6 +90,8 @@ export class HomePage extends BasePage {
     );
     
     await this.waitForAppLoaded(30000);
+    // Apply restarts the app; the location sheet can open once Home is already up
+    await this.dismissNoThanksIfShown(8000);
   }
 
   /** Scrolls to one option on the setup screen and selects it. */

@@ -134,6 +134,7 @@ export class LoginPage extends BasePage {
       await clickIfDisplayed(this.locator.settingAddSamsungAccount, 5000);
       await this.ssoLoginWithGmail();      
       await clickIfDisplayed(this.locator.ssoSamsungPassCancelButton, 5000);
+      await clickIfDisplayed(this.locator.ssoSamsungCloudOkButton, 5000);
 
       const added = await driver
         .waitUntil(
@@ -427,6 +428,7 @@ export class LoginPage extends BasePage {
           (await isDisplayedOrFalse(this.locator.purposeNextButton)) ||
           (await isDisplayedOrFalse(this.locator.preferenceReviewLaterButton)) ||
           (await isDisplayedOrFalse(this.bnbLocator.homeButton)) ||
+          (await isDisplayedOrFalse(this.popupLocator.noThanksButton)) ||
           (await isDisplayedOrFalse(this.popupLocator.cookieAcceptButton)) ||
           (await isDisplayedOrFalse(this.popupLocator.promoCloseButton)) ||
           (await this.isPermissionPopupShown()) ||
@@ -434,6 +436,9 @@ export class LoginPage extends BasePage {
         { timeout: timeoutMs, interval: 500 }
       )
       .catch(() => undefined);
+
+    // The location sheet can cover Home right after login
+    await this.dismissNoThanksIfShown(3000);
 
     if (await isDisplayedOrFalse(this.locator.purposeNextButton)) {
       console.log('[skipPurpose] purpose screen shown, skipping');
