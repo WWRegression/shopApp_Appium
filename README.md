@@ -77,7 +77,6 @@ config/
   site-features.json      # 사이트별 feature·searchApiPath 오버라이드
   tc-exclusions.json      # 사이트별 TC 제외
   test-case.catalog.ts    # TC ID ↔ suite(sanity/phase3/flagship) · required features
-  db.config.ts            # 결과 DB (민감 정보 — 공유 주의)
 
 data/
   sites-data/{SITE}.json  # 국가별 픽스처 (고객/배송/product/search …)
@@ -277,7 +276,7 @@ npm run build
 
 ## DB 결과 업로드
 
-1. `config/db.config.ts` 등 DB 접속 정보 준비 (비밀번호·키는 커밋하지 않음 — `.gitignore`의 `config/db.key` 등)  
+1. 프로젝트 최상위 `.env`에 `REPORT_DB_CONNECTION`(결과 DB 접속 키) 넣기 — `.env`는 git 제외, `wdio.conf.ts`가 실행 시 읽음 (값은 팀에서 따로 공유)  
 2. `reportDb` 켜기:
 
 ```bash

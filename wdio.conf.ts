@@ -1,8 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { getRunConfig, getSpecsForTestType } from './config/run.config';
 import { loadSite } from './config/site';
 import { closeReportDb } from './test/helpers/db.helper';
 import { reportTestResult } from './test/helpers/report.helper';
 import { BasePage } from './test/pages/base.page';
+
+// Local settings and DB access key (git-ignored); already-set env vars win
+if (fs.existsSync(path.join(__dirname, '.env'))) {
+  process.loadEnvFile(path.join(__dirname, '.env'));
+}
 
 const runConfig = getRunConfig();
 

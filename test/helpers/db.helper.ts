@@ -1,6 +1,5 @@
 import os from 'node:os';
 import sql from 'mssql';
-import { getReportDbConnection } from '../../config/db.config';
 import { getRunConfig, type TestType } from '../../config/run.config';
 import { getAppPackage } from '../../config/site';
 import { getPackageVersion } from './device.helper';
@@ -22,6 +21,15 @@ const DB_TEST_TYPE: Record<TestType, string> = {
 
 let poolPromise: Promise<sql.ConnectionPool> | undefined;
 
+/** Report DB (TestInfo) connection, read from REPORT_DB_CONNECTION in .env (git-ignored). */
+function getReportDbConfig(): sql.config {
+  const connection = process.env.REPORT_DB_CONNECTION;
+  if (!connection) {
+    throw new Error('REPORT_DB_CONNECTION not set — add it to .env at the project root');
+  }
+  return sql.ConnectionPool.parseConnectionString(connection);
+}
+
 function resolveAgentIp(): string {
   for (const entries of Object.values(os.networkInterfaces())) {
     for (const entry of entries ?? []) {
@@ -37,7 +45,7 @@ function resolveAgentIp(): string {
 async function getPool(): Promise<sql.ConnectionPool> {
   if (!poolPromise) {
     poolPromise = new sql.ConnectionPool({
-      ...sql.ConnectionPool.parseConnectionString(getReportDbConnection()),
+      ...getReportDbConfig(),
       pool: { max: 2, min: 0, idleTimeoutMillis: 30000 },
     })
       .connect()

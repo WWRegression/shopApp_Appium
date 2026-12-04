@@ -17,7 +17,6 @@ coverage/
 tmp/
 config/_tmp/
 config/cache/
-config/db.key
 reports/
 __pycache__/
 *.pyc

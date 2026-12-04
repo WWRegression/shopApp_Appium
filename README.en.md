@@ -77,7 +77,6 @@ config/
   site-features.json      # Per-site feature & searchApiPath overrides
   tc-exclusions.json      # Per-site TC exclusions
   test-case.catalog.ts    # TC ID ↔ suite (sanity/phase3/flagship) · required features
-  db.config.ts            # Results DB (sensitive — handle carefully when sharing)
 
 data/
   sites-data/{SITE}.json  # Per-country fixtures (customer / shipping / product / search …)
@@ -277,7 +276,7 @@ Device account lookup (SSO, etc.): `getGoogleAccountEmail` / `getAccountEmail` i
 
 ## Uploading results to DB
 
-1. Prepare DB connection (`config/db.config.ts`, etc.). Do not commit passwords/keys (see `.gitignore`, e.g. `config/db.key`).  
+1. Put `REPORT_DB_CONNECTION` (results DB access key) in `.env` at the project root — `.env` is git-ignored and read by `wdio.conf.ts` at startup (the value is shared within the team, not through git).  
 2. Enable `reportDb`:
 
 ```bash
