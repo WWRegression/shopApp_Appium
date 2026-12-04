@@ -36,7 +36,11 @@ export class MypageLocator {
   }
 
   get subMenuItems() {
-    return $$('//android.view.View[@clickable = "true" and @content-desc and .//android.widget.ImageView] | //android.widget.ImageView[@clickable = "true" and @content-desc]');
+    return $$(
+      `//android.view.View[@clickable = "true" and @content-desc and .//android.widget.ImageView]
+      | //android.widget.ImageView[@clickable = "true" and @content-desc]
+      | //android.view.View[@clickable = 'false' and @content-desc]/following-sibling::*[1]//android.widget.Button[@clickable = 'true' and @content-desc]`
+    );
   }
 
   /** English, DE; CN '登录' matched exactly since the CN logout button '退出登录' contains it */
@@ -813,6 +817,7 @@ export class MypageLocator {
         and (
           following-sibling::*[1]//android.view.View[@clickable='true' and string-length(normalize-space(@content-desc)) > 0]
           or following-sibling::*[1]//android.widget.ImageView[@clickable='true' and  string-length(normalize-space(@content-desc)) > 0]
+          or following-sibling::*[1]//android.widget.Button[@clickable='true' and string-length(normalize-space(@content-desc)) > 0]
         )
       ]`
     );
@@ -821,7 +826,8 @@ export class MypageLocator {
   subMenuRow(label: string) {
     return $(
       `//android.view.View[@clickable='true' and normalize-space(translate(@content-desc, ' ', ' '))="${label}"]
-      | //android.widget.ImageView[@clickable='true' and normalize-space(translate(@content-desc, ' ', ' '))="${label}"]`
+      | //android.widget.ImageView[@clickable='true' and normalize-space(translate(@content-desc, ' ', ' '))="${label}"]
+      | //android.widget.Button[@clickable='true' and normalize-space(translate(@content-desc, ' ', ' '))="${label}"]`
     );
   }
 

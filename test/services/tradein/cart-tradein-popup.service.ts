@@ -357,6 +357,10 @@ export class CartTradeInPopupService {
           if (!(node instanceof HTMLElement) || node.getAttribute('aria-disabled') === 'true' || node.getClientRects().length === 0) {
             return false;
           }
+          // A collapsed panel keeps its options in the DOM (CO model list holds "s26 ultra 512gb" above the storage "512GB")
+          if (node.closest('mat-expansion-panel:not(.mat-expanded)')) {
+            return false;
+          }
           const text = `${node.getAttribute('data-an-la') ?? ''} ${node.textContent ?? ''}`.replace(/\s+/g, ' ').trim().toLowerCase();
           return text.includes(needle);
         });

@@ -158,7 +158,7 @@ export const SAME_MENU_WORDS = [
   ['location', 'geographique', 'localisation'],
   ['contact', 'اتصل', 'hubungi', 'kontakt', 'lien', '联系', '聯絡', 'ติดต่อ', 'ulas'],
   ['legal', 'قانونية', 'rechtlich', 'utilisation', 'pravni', 'phap', '法律', 'jogi', 'prawn', 'juridic', 'utilizare', 'กฎหมาย', 'กฏหมาย', '服务条款'],
-  ['term', 'condition', 'podmink', 'bedingung', 'khoan', '条款', '條款', 'feltetel', 'warunk', 'regulamin', 'conditii', 'ข้อกำหนด', 'เงื่อนไข', 'tnc', 'شروط', 'villkor', 'תנאי'],
+  ['term', 'condition', 'podmink', 'bedingung', 'khoan', '条款', '條款', 'feltetel', 'warunk', 'regulamin', 'conditii', 'ข้อกำหนด', 'เงื่อนไข', 'tnc', 'شروط', 'villkor', 'תנאי', 'voorwaarde'],
   ['license', 'licence', 'رخصة', 'licenc', 'ใบอนุญาต'],
   ['version', 'verze', 'phien', '版本', 'verzio', 'wersja', 'versiun', 'เวอร์ชัน', 'เวอร์ชั่น'],
 ];

@@ -116,7 +116,9 @@ export class MypagePage extends ShopPage {
 
   /** The clicked row must be gone and the opened page must contain the menu name (or `alsoAccept`). */
   private async verifyRedirected(menuName: string, alsoAccept: readonly string[] = []): Promise<void> {
-    await this.verifyDetailPageOpened(menuName, () => this.menuRowGone(menuName), alsoAccept);
+    // A terms menu can open the terms PDF, whose file name has no menu word (BE)
+    const accept = getMenuWords(menuName).includes('term') ? [...alsoAccept, 'pdf'] : alsoAccept;
+    await this.verifyDetailPageOpened(menuName, () => this.menuRowGone(menuName), accept);
   }
 
   /** True once the clicked row has left the screen. */

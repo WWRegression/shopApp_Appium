@@ -917,10 +917,12 @@ export class PfPage extends BasePage {
     // BE writes the price as a bare number: "Black friday deal\n1409\nétait de 1549\nSM-…".
     // Trusted only on a desc that also carries the SKU, so a number elsewhere is never read as a price.
     const barePrice = ownSku ? ownLines.find((line) => /^\d{1,3}(?:[.\s  ]?\d{3})*(?:[.,]\d{1,2})?$/.test(line)) : undefined;
+    // BE_FR puts the bare number on its own child ("2799") and the SKU only on the wishlist
+    const childBarePrice = sku ? nodes.find((node) => /^\d{1,3}(?:[.\s  ]?\d{3})*(?:[.,]\d{1,2})?$/.test(node.desc.trim()))?.desc : undefined;
     // A child price node may be a badge ("SAVE $ 350.00") placed before the real price ("$ 1249.99\n$ 1599.99"), so prefer one with a bare price line
     const childPrices = nodes.map((node) => node.desc).filter((desc) => isPriceLabel(desc));
     const childPrice = childPrices.find((desc) => desc.split(/\r?\n/).some((line) => isPriceLabel(line) && !/\p{L}{4,}/u.test(line))) ?? childPrices[0];
-    const priceText = pickPriceLine(ownLines) ?? barePrice ?? childPrice ?? '';
+    const priceText = pickPriceLine(ownLines) ?? barePrice ?? childPrice ?? childBarePrice ?? '';
     if (!sku && !priceText) {
       return undefined;
     }

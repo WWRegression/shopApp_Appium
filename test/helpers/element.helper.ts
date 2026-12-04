@@ -379,8 +379,8 @@ type Box = { left: number; top: number; right: number; bottom: number };
 export type ScreenNode = Box & { isButton: boolean; desc: string };
 /** `cutTop`/`cutBottom` = cut by that edge of the area. */
 export type ScreenButton = { name: string; top: number; tapX: number; tapY: number; cutTop: boolean; cutBottom: boolean };
-/** `snapshot` changes whenever the area content moves. */
-export type AreaContent = { box: Box; texts: ScreenNode[]; buttons: ScreenButton[]; snapshot: string };
+/** `snapshot` changes whenever the area content moves; `filledByText` = one text covers the whole area (a paragraph taller than it). */
+export type AreaContent = { box: Box; texts: ScreenNode[]; buttons: ScreenButton[]; snapshot: string; filledByText: boolean };
 
 /** Texts and buttons (with positions) inside the area, from one page source read. */
 export async function getTextsAndButtonsInArea(area: ChainablePromiseElement): Promise<AreaContent> {
@@ -389,10 +389,13 @@ export async function getTextsAndButtonsInArea(area: ChainablePromiseElement): P
   const box = { left: x, top: y, right: x + width, bottom: y + height };
   const texts: ScreenNode[] = [];
   const buttons: ScreenButton[] = [];
+  let filledByText = false;
   for (const node of await getScreenNodes()) {
     if (!node.isButton) {
       const overlaps = node.left < box.right && node.right > box.left && node.top < box.bottom && node.bottom > box.top;
       const surrounds = node.left <= box.left && node.right >= box.right && node.top <= box.top && node.bottom >= box.bottom;
+      // A text clipped to exactly the area box, not a parent around it
+      filledByText ||= Boolean(node.desc) && node.left === box.left && node.right === box.right && node.top === box.top && node.bottom === box.bottom;
       if (node.desc && overlaps && !surrounds) {
         texts.push(node);
       }
@@ -407,7 +410,7 @@ export async function getTextsAndButtonsInArea(area: ChainablePromiseElement): P
     buttons.push({ name: node.desc, top: node.top, tapX, tapY, cutTop: node.top <= box.top, cutBottom: node.bottom >= box.bottom });
   }
   const snapshot = [...texts.map((t) => `${t.desc.slice(0, 20)}@${t.top}`), ...buttons.map((b) => `${b.name}@${b.top}`)].join('|');
-  return { box, texts, buttons, snapshot };
+  return { box, texts, buttons, snapshot, filledByText };
 }
 
 /** Every node of the page source: button or not, text and bounds. */
@@ -516,7 +519,10 @@ export async function verifyHyperlinkRedirects(getContainer: () => ChainableProm
     const next = await withoutIdleWait(() => getTextsAndButtonsInArea(getArea()));
     // End only when the screen did not change; a non-positive distance on a changed screen is a mispaired repeated text, so the last scroll is used
     const measured = getScrolledDistanceBetween(current, next, lastScroll || distance);
-    const moved = next.snapshot === current.snapshot ? 0 : measured > 0 ? measured : lastScroll;
+    // A paragraph taller than the scroll area keeps the same clipped bounds while it scrolls (IT), so it is not the end.
+    // Scroll area only: without one the area is the T&C section, whose own label fills it (AE_AR)
+    const insideLongText = hasScrollArea && next.filledByText;
+    const moved = next.snapshot === current.snapshot ? (insideLongText ? lastScroll || distance : 0) : measured > 0 ? measured : lastScroll;
     atEnd = moved <= 0;
     offset += Math.max(moved, 0);
     lastScroll = moved > 0 ? moved : lastScroll;
@@ -548,8 +554,10 @@ async function clickLinkAndCheckRedirect(link: ScreenButton): Promise<LinkResult
   // A URL text ending a sentence keeps its period (BE "samsung.com/be.")
   const expected = isUrl ? link.name.replace(/^https?:\/\//i, '').replace(/[?#].*$/, '').replace(/[.,;:]+$/, '').replace(/\/$/, '').toLowerCase() : 'new page';
   const pdfName = isUrl && expected.endsWith('.pdf') ? expected.split('/').pop() : '';
+  // shop.samsung.com/<site> redirects to www.samsung.com/<site> (IT, web and app alike)
+  const movedTo = expected.replace(/^shop\.samsung\.com\//, 'www.samsung.com/');
   const urlOpened = (pages: string[], appPage: string) =>
-    pages.some((page) => page.toLowerCase().includes(expected)) || (!!pdfName && appPage.toLowerCase() === pdfName);
+    pages.some((page) => page.toLowerCase().includes(expected) || page.toLowerCase().includes(movedTo)) || (!!pdfName && appPage.toLowerCase() === pdfName);
   const pageIdsBefore = new Set((await getBrowserPages()).map((page) => page.id));
   await tapAtCoordinates(link.tapX, link.tapY);
 
