@@ -93,6 +93,10 @@ export class PopupLocator {
             or contains(@content-desc, "Tutup")
             or contains(@content-desc, "Afwijzen")
             or contains(@content-desc, "Ignorer")
+            or contains(@content-desc, "Descartar")
+            or contains(@content-desc, "稍後更新")
+            or contains(@content-desc, "Update Later")
+            or contains(@content-desc, "Bezárás")
           )
           and not(
             preceding-sibling::android.view.View[

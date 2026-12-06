@@ -254,7 +254,13 @@ export class BasePage {
       await clickIfDisplayed(this.popupLocator.assuranceCancelButton, 1000);
       return true;
     }
-    if ((await clickIfDisplayed(this.popupLocator.adSkipButton)) || (await clickIfDisplayed(this.popupLocator.adCloseButton)) || (await clickIfDisplayed(this.popupLocator.closeButton))) {
+    if ((await clickIfDisplayed(this.popupLocator.adSkipButton)) || (await clickIfDisplayed(this.popupLocator.adCloseButton))) {
+      return true;
+    }
+    // closeButton also matches Accept/Aceptar, so a visible cookie popup must not be clicked here.
+    // continueAsGuest passes keepCookie and verifyAndCloseCookiePopup still has to see the popup.
+    const cookieShown = await isDisplayedOrFalse(this.popupLocator.cookieAcceptButton);
+    if (!cookieShown && (await clickIfDisplayed(this.popupLocator.closeButton))) {
       return true;
     }
     // The Insider web banner sits over the welcome promo — close it first so the promo X does not tap the banner
@@ -269,9 +275,7 @@ export class BasePage {
     if (await isDisplayedOrFalse(this.popupLocator.quebecResidentPopup)) {
       return clickIfDisplayed(this.popupLocator.quebecResidentPopup);
     }
-    // Before the welcome / promotion X — the same locator matches the cookie popup's X
-    if (await isDisplayedOrFalse(this.popupLocator.cookieAcceptButton)) {
-      // The cookie popup stays up until verifyAndCloseCookiePopup has checked it
+    if (cookieShown) {
       return !options.keepCookie && (await clickIfDisplayed(this.popupLocator.cookieAcceptButton));
     }
     return clickIfDisplayed(this.popupLocator.promoCloseButton);
