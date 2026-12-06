@@ -227,6 +227,7 @@ export class BasePage {
         this.popupLocator.quebecResidentPopup,
         this.popupLocator.cookieAcceptButton,
         this.popupLocator.promoCloseButton,
+        this.popupLocator.closeButton,
       ];
       const selectors = await Promise.all(popups.map(async (popup) => String((await popup).selector)));
       BasePage.anyPopupXpath = selectors.join(' | ');

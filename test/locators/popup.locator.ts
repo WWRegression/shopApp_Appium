@@ -78,6 +78,7 @@ export class PopupLocator {
             or contains(@content-desc, "Đóng")
             or contains(@content-desc, "Fermer")
             or contains(@content-desc, "إلغاء")
+            or contains(@content-desc, "تجاهل")
             or contains(@content-desc, "Cancel")
             or contains(@content-desc, "Annuler")
             or contains(@content-desc, "Anuluj")
@@ -86,6 +87,12 @@ export class PopupLocator {
             or contains(@content-desc, "Schliessen")
             or contains(@content-desc, "Kembali")
             or contains(@content-desc, "ยกเลิก")
+            or contains(@content-desc, "Verwerfen")
+            or contains(@content-desc, "Dismiss")
+            or contains(@content-desc, "Más tarde")
+            or contains(@content-desc, "Tutup")
+            or contains(@content-desc, "Afwijzen")
+            or contains(@content-desc, "Ignorer")
           )
           and not(
             preceding-sibling::android.view.View[
