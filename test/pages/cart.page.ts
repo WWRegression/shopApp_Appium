@@ -420,7 +420,7 @@ export class CartPage extends BasePage {
 
   /** IN has no quantity input — quantity is the number of cart-item rows for the SKU. */
   private async getItemQuantity(sku: string): Promise<number> {
-    if (currentSiteCode() === 'IN') {
+    if (['IN', 'US'].includes(currentSiteCode())) {
       return (await this.locator.cartItemRows(sku)).length;
     }
     return Number(await getInputValue(this.locator.quantityInput(sku))) || 0;
