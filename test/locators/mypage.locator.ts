@@ -513,6 +513,7 @@ export class MypageLocator {
       or contains(@content-desc, "Não existem notificações novas")
       or contains(@content-desc, "Nu există notificări noi")
       or contains(@content-desc, "Du har inga nya notifieringar")
+      or contains(@content-desc, "Nemáš žádné nové notifikace")
       ]
       | //android.view.View[@content-desc != '' and ./android.widget.ImageView and ./android.widget.Button]
       | //android.widget.ImageView[@content-desc != '' and ./android.widget.Button]`

@@ -113,6 +113,7 @@ export class BnbLocator {
     const stgConditions = [
       '(contains(@content-desc, "Off") and contains(@content-desc, "Tab 3"))',
       '(contains(@content-desc, "Offers") and contains(@content-desc, "Scheda 3"))',
+      '(contains(@content-desc, "Erbjudande123") and contains(@content-desc, "Flik 3"))',
     ];
 
     const xpath = `//android.view.View[${[...prodConditions, ...stgConditions].join(' or ')}]`;
@@ -150,6 +151,7 @@ export class BnbLocator {
     // stg env
     const stgConditions = [
       '(contains(@content-desc, "Cart") and contains(@content-desc, "Scheda 4"))',
+      '(contains(@content-desc, "Varukorg123") and contains(@content-desc, "Flik 4"))',
     ];
 
     const xpath = `//android.view.View[${[...prodConditions, ...stgConditions].join(' or ')}]`;

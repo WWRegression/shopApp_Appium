@@ -103,6 +103,7 @@ export class PopupLocator {
             or contains(@content-desc, "Bezárás")
             or contains(@content-desc, "Odrzuć")
             or contains(@content-desc, "Kapat")
+            or contains(@content-desc, "Zrušit")
           )
           and not(
             preceding-sibling::android.view.View[

@@ -51,6 +51,10 @@ const SEARCH_LABELS = [
   'Búsqueda',
   '搜尋',
   'Căutare',
+  'Zoekterm',
+  'search',
+  'Söka',
+  'câu',
 ] as const;
 
 const CHAT_LABELS = [
@@ -65,7 +69,7 @@ const CHAT_LABELS = [
   'Canlı destek',
   '聊天',
   'Chatta',
-  'Trò chuyện',
+  'trò chuyện',
 ] as const;
 
 const BACK_BUTTON_PREDICATE = contentDescContainsAny(BACK_LABELS);
