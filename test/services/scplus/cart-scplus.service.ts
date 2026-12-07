@@ -17,10 +17,15 @@ export class CartScPlusService implements AddedService {
     console.warn('[Cart.SCPLUS.addService] started=============');
     let before_cartCount = 0;
     let before_bnbCount = 0;
+    let before_itemCount = 0;
     if (getRunConfig().siteCode !== 'US') {
+      // Item count needs WebView execute — read it before getBNBCartCount switches to native
       before_cartCount = await this.cartPage.getCartTotalCount();
+      before_itemCount = await this.cartPage.getCartItemCount();
       before_bnbCount = await this.cartPage.getBNBCartCount();
-      console.warn(`[Cart.SCPLUS.addService] before_bnbCount: ${before_bnbCount} | before_cartCount: ${before_cartCount}`);
+      console.warn(
+        `[Cart.SCPLUS.addService] before_bnbCount: ${before_bnbCount} | before_cartCount: ${before_cartCount} | before_itemCount: ${before_itemCount}`
+      );
       await this.cartPage.selectBnbMenu('cart');
       await this.cartPage.prepareCartPage();
     }
@@ -34,13 +39,19 @@ export class CartScPlusService implements AddedService {
 
     if (getRunConfig().siteCode !== 'US') {
       const after_cartCount = await this.cartPage.getCartTotalCount();
+      const after_itemCount = await this.cartPage.getCartItemCount();
       const after_bnbCount = await this.cartPage.getBNBCartCount();
-      console.warn(`[Cart.SCPLUS.addService] after_bnbCount: ${after_bnbCount} | after_cartCount: ${after_cartCount}`);
-      await this.cartPage.selectBnbMenu('cart');
-      await this.cartPage.prepareCartPage();
 
-      assertEqual(after_cartCount, before_cartCount + 1);
-      assertEqual(after_bnbCount, before_bnbCount + 1);
+      // Extra gifts can be added automatically after adding SC+
+      const gift_quantity = after_itemCount - before_itemCount;
+      const expected_cartQuantity = before_cartCount + 1 + gift_quantity;
+      console.warn(
+        `[Cart.SCPLUS.addService] after_bnbCount: ${after_bnbCount} | after_cartCount: ${after_cartCount} | after_itemCount: ${after_itemCount} | gift_quantity_after_adding_sc: ${gift_quantity} | expected_cartQuantity: ${expected_cartQuantity}`
+      );
+
+      await this.cartPage.prepareCartPage();
+      assertEqual(after_cartCount, expected_cartQuantity);
+      assertEqual(after_bnbCount, before_bnbCount + 1 + gift_quantity);
     }
     console.warn('[Cart.SCPLUS.addService] done=============');
   }
