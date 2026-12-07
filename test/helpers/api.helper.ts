@@ -1,31 +1,20 @@
 /// <reference lib="dom" />
 
 import { AppEnvironment, getRunConfig } from '../../config/run.config';
+import type { LoadedSite, SiteFeatureName } from '../../config/site';
 import {
   isSkuBuyable,
   markSkuNotBuyable,
   resolveBuyableSku,
-  LoadedSite,
-  SiteFeatureName,
-} from '../../config/site';
-import {
-  getResolvedSkuCache,
-  getSkuWithService,
-  writeResolvedSkuEntry,
   type ProductType,
   type ResolvedProduct,
-  type ResolvedServiceFlag,
-} from '../../config/sku-cache';
+} from '../../config/products';
 import { testCaseCatalog } from '../../config/test-case.catalog';
 import { switchToNative, switchToWebView, getCurrentWindowUrl } from './context.helper';
 import { CartPage } from '../pages/cart.page';
 import { markFailed } from './report.helper';
 
 /** Samsung shop API calls: product/sku resolution (Node-side) + cart/address ops (WebView, needs session cookies). */
-
-export type { ProductType, ResolvedProduct, ResolvedServiceFlag };
-export type { ResolvedSkuCache } from '../../config/sku-cache';
-export { getResolvedSkuCache, getSkuWithService, writeResolvedSkuEntry };
 
 // === 1) Per-type config ===
 

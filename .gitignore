@@ -16,7 +16,6 @@ coverage/
 .wdio/
 tmp/
 config/_tmp/
-config/cache/
 reports/
 __pycache__/
 *.pyc

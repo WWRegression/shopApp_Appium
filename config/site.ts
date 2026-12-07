@@ -1,52 +1,26 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import tcExclusionsFile from './tc-exclusions.json';
-import siteFeaturesFile from './site-features.json';
-import { getRunConfig, type AppEnvironment } from './run.config';
-import type { ProductType, ResolvedProduct, ResolvedServiceFlag } from './sku-cache';
+import { getRunConfig } from './run.config';
+import { envProductPath, firstBuyableOfType, readEnvProducts, type EnvProduct } from './products';
+import {
+  APPS,
+  CLUSTERS,
+  DEFAULT_PROFILE,
+  SITE_PROFILES,
+  type AppIdentity,
+  type ClusterName,
+  type Region,
+  type SiteCode,
+  type SiteFeatures,
+  type SiteProfile,
+} from './site-profile';
 
-export interface AppIdentity {
-  packageName: string;
-  activity: string;
-}
-
-/** 사이트별 APK. CN/IN/US가 아니면 GLOBAL. */
-export const appBySite: Record<'CN' | 'IN' | 'US' | 'GLOBAL', AppIdentity> = {
-  CN: { packageName: 'com.jv.samsungeshop', activity: 'com.samsung.ecomm.global.shop_app.MainActivity' },
-  IN: { packageName: 'com.samsung.ecomm.global.in', activity: 'com.samsung.ecomm.global.shop_app.MainActivity' },
-  US: { packageName: 'com.samsung.ecomm', activity: 'com.samsung.ecomm.global.shop_app.MainActivity' },
-  GLOBAL: { packageName: 'com.samsung.ecomm.global.gbr', activity: 'com.samsung.ecomm.global.shop_app.MainActivity' },
-};
-
-export type SiteFeatureName =
-  | 'tradeIn'
-  | 'tradeUp'
-  | 'scPlus'
-  | 'eup'
-  | 'sim'
-  | 'rewards'
-  | 'wishlist';
-
-export type SiteFeatures = Partial<Record<SiteFeatureName, boolean>>;
-
-/** Default feature flags. site-features.json may override only differences. */
-export const DEFAULT_SITE_FEATURES: Required<SiteFeatures> = {
-  tradeIn: true,
-  tradeUp: true,
-  scPlus: true,
-  eup: false,
-  sim: false,
-  rewards: true,
-  wishlist: true,
-};
+export type { AppIdentity, SiteFeatureName, SiteFeatures } from './site-profile';
 
 /**
- * Site fixtures = data/sites-data/{SITE}.json
- * Products = data/products/{prod|stg2}/{SITE}.json (array) — overrides site.product when present
- *   prod ← CALL_API; stg2 ← manual (canBuy only here)
- * Flagship = data/products/flagship/{SITE}.json (see flagship-sku.helper)
- * Features / searchApiPath = DEFAULT_* + config/site-features.json
- * Exclusions = config/tc-exclusions.json
+ * Site data = config/site-profile.ts (cluster, app, features, searchApiPath, N/A TCs)
+ *           + data/sites-data/{SITE}.json (test input/expected data)
+ *           + data/products/{prod|stg2}/{SITE}.json — overrides site.product when present (file access: config/products.ts)
  */
 export interface Site {
   siteCode: string;
@@ -153,6 +127,8 @@ export interface Site {
 }
 
 export type LoadedSite = Site & {
+  cluster: ClusterName;
+  region: Region;
   appPackage: string;
   appActivity: string;
   searchApiPath: string;
@@ -161,81 +137,56 @@ export type LoadedSite = Site & {
 };
 
 const SITES_DIR = path.join(__dirname, '../data/sites-data');
-const PRODUCTS_DIR = path.join(__dirname, '../data/products');
-const DEFAULT_SEARCH_API_PATH = 'global';
 
-/** --env stg → stg2 folder; prod → prod. Flagship uses data/products/flagship via its own helper. */
-const PRODUCT_DIR_BY_ENV: Record<AppEnvironment, string> = {
-  prod: 'prod',
-  stg: 'stg2',
-};
+// ═══════════════════════════════════════════════════════════════
+// Site profile lookups (data: config/site-profile.ts)
+// ═══════════════════════════════════════════════════════════════
 
-/** One row in data/products/{prod|stg2}/{SITE}.json */
-export type EnvProduct = {
-  sku: string;
-  type: ProductType;
-  subType?: string;
-  color?: string;
-  name?: string;
-  storage?: string;
-  /** missing = buyable */
-  canBuy?: boolean;
-  scp?: boolean;
-  tradeIn?: boolean;
-  tradeUp?: boolean;
-  sim?: boolean;
-  eup?: boolean;
-  warranty?: boolean;
-};
-
-const SERVICE_TYPE_ORDER: Record<ResolvedServiceFlag, ProductType[]> = {
-  scp: ['IM'],
-  tradeIn: ['IM'],
-  sim: ['IM'],
-  eup: ['IM'],
-  tradeUp: ['VD', 'HA'],
-  warranty: ['VD', 'HA'],
-};
-
-const SERVICE_FLAGS = Object.keys(SERVICE_TYPE_ORDER) as ResolvedServiceFlag[];
-
-/** Candidate must keep every service flag that is true on `required`. */
-function hasSameServices(candidate: EnvProduct, required: EnvProduct): boolean {
-  return SERVICE_FLAGS.every((flag) => required[flag] !== true || candidate[flag] === true);
+/** A site's profile with every default filled in. */
+export interface ResolvedSiteProfile {
+  cluster: ClusterName;
+  region: Region;
+  app: AppIdentity;
+  searchApiPath: string;
+  features: Required<SiteFeatures>;
+  excludedTcs: string[];
 }
 
-type ExclusionFile = {
-  _comment?: string;
-  [siteCode: string]: string[] | string | undefined;
-};
+export function isSiteCode(code: string): code is SiteCode {
+  return Object.prototype.hasOwnProperty.call(SITE_PROFILES, code.toUpperCase());
+}
 
-type SiteFeaturesOverride = {
-  searchApiPath?: string;
-  features?: SiteFeatures;
-};
-
-type SiteFeaturesFile = {
-  _comment?: string;
-  [siteCode: string]: SiteFeaturesOverride | string | undefined;
-};
-
-const exclusionFile = tcExclusionsFile as ExclusionFile;
-const featuresFile = siteFeaturesFile as SiteFeaturesFile;
-
-function getSiteFeaturesOverride(siteCode: string): SiteFeaturesOverride {
-  const raw = featuresFile[siteCode];
-  if (!raw || typeof raw === 'string') {
-    return {};
+/** SITE_PROFILES[site] merged over DEFAULT_PROFILE; an unknown site throws. */
+export function getSiteProfile(siteCode: string): ResolvedSiteProfile {
+  const code = siteCode.toUpperCase();
+  if (!isSiteCode(code)) {
+    throw new Error(`Site ${code} is not in config/site-profile.ts (SITE_PROFILES)`);
   }
-  return raw;
+  const profile: SiteProfile = SITE_PROFILES[code];
+  return {
+    cluster: profile.cluster,
+    region: CLUSTERS[profile.cluster].region,
+    app: APPS[profile.app ?? DEFAULT_PROFILE.app],
+    searchApiPath: profile.searchApiPath ?? DEFAULT_PROFILE.searchApiPath,
+    features: { ...DEFAULT_PROFILE.features, ...profile.features },
+    excludedTcs: [...(profile.excludedTcs ?? [])],
+  };
+}
+
+/** Sites in SITE_PROFILES order; a cluster ('SMN') or region ('EU') narrows the list. */
+export function listSites(group?: ClusterName | Region): SiteCode[] {
+  const sites = Object.keys(SITE_PROFILES) as SiteCode[];
+  if (!group) {
+    return sites;
+  }
+  return sites.filter((code) => {
+    const { cluster } = SITE_PROFILES[code];
+    return cluster === group || CLUSTERS[cluster].region === group;
+  });
 }
 
 export function getAppIdentity(siteCode: string): AppIdentity {
-  const code = siteCode.toUpperCase();
-  if (code === 'CN' || code === 'IN' || code === 'US') {
-    return appBySite[code];
-  }
-  return appBySite.GLOBAL;
+  return getSiteProfile(siteCode).app;
 }
 
 export function getAppPackage(siteCode: string): string {
@@ -247,29 +198,19 @@ export function getAppActivity(siteCode: string): string {
 }
 
 export function resolveFeatures(siteCode: string): SiteFeatures {
-  return {
-    ...DEFAULT_SITE_FEATURES,
-    ...(getSiteFeaturesOverride(siteCode).features ?? {}),
-  };
+  return getSiteProfile(siteCode).features;
 }
 
 export function resolveSearchApiPath(siteCode: string): string {
-  return getSiteFeaturesOverride(siteCode).searchApiPath ?? DEFAULT_SEARCH_API_PATH;
+  return getSiteProfile(siteCode).searchApiPath;
 }
 
+/** N/A TCs from the site profile, plus any a sites-data file still lists. */
 function resolveExcludedTcs(siteCode: string, siteJsonExcluded?: string[]): string[] {
-  const raw = exclusionFile[siteCode];
-  const fromFile = Array.isArray(raw) ? raw : [];
-  const merged = [...fromFile, ...(siteJsonExcluded ?? [])];
-  return [...new Set(merged)];
+  return [...new Set([...getSiteProfile(siteCode).excludedTcs, ...(siteJsonExcluded ?? [])])];
 }
 
 const loadedSites = new Map<string, LoadedSite>();
-const TYPE_ORDER: ProductType[] = ['IM', 'VD', 'HA'];
-
-function envProductPath(siteCode: string, env = getRunConfig().environment): string {
-  return path.join(PRODUCTS_DIR, PRODUCT_DIR_BY_ENV[env], `${siteCode.toUpperCase()}.json`);
-}
 
 function readJsonFile<T>(filePath: string): T {
   const raw = fs.readFileSync(filePath, 'utf8').trim();
@@ -279,48 +220,13 @@ function readJsonFile<T>(filePath: string): T {
   return JSON.parse(raw) as T;
 }
 
-function readProductsFile(filePath: string): EnvProduct[] | undefined {
-  if (!fs.existsSync(filePath)) {
-    return undefined;
-  }
-  const raw = fs.readFileSync(filePath, 'utf8').trim();
-  if (!raw) {
-    return undefined;
-  }
-  const data = JSON.parse(raw) as EnvProduct[];
-  if (!Array.isArray(data) || data.length === 0) {
-    return undefined;
-  }
-  return data;
-}
-
-/** Product list for current --env. Missing/empty → undefined. */
-export function readEnvProducts(siteCode: string): EnvProduct[] | undefined {
-  return readProductsFile(envProductPath(siteCode));
-}
-
-/** canBuy is stg2-only; prod / missing flag = buyable. */
-function isBuyable(p: EnvProduct): boolean {
-  if (!p.sku) {
-    return false;
-  }
-  if (getRunConfig().environment !== 'stg') {
-    return true;
-  }
-  return p.canBuy !== false;
-}
-
-function firstOfType(products: EnvProduct[], type: ProductType): EnvProduct | undefined {
-  return products.find((p) => p.type === type && isBuyable(p));
-}
-
 function toSiteProduct(products: EnvProduct[], siteCode: string): Site['product'] {
-  const im = firstOfType(products, 'IM');
+  const im = firstBuyableOfType(products, 'IM');
   if (!im) {
     throw new Error(`No IM sku in ${envProductPath(siteCode)}`);
   }
-  const vd = firstOfType(products, 'VD');
-  const ha = firstOfType(products, 'HA');
+  const vd = firstBuyableOfType(products, 'VD');
+  const ha = firstBuyableOfType(products, 'HA');
   return {
     imSku: im.sku,
     deviceName: im.name ?? '',
@@ -329,110 +235,6 @@ function toSiteProduct(products: EnvProduct[], siteCode: string): Site['product'
     ...(vd?.sku ? { vdSku: vd.sku } : {}),
     ...(ha?.sku ? { haSku: ha.sku } : {}),
   };
-}
-
-/** First SKU with service===true and canBuy (stg2); undefined if no env file. */
-export function findEnvSkuWithService(siteCode: string, service: ResolvedServiceFlag): string | undefined {
-  const products = readEnvProducts(siteCode);
-  if (!products) {
-    return undefined;
-  }
-  for (const type of SERVICE_TYPE_ORDER[service]) {
-    const hit = products.find((p) => p.type === type && isBuyable(p) && p[service] === true);
-    if (hit?.sku) {
-      return hit.sku;
-    }
-  }
-  throw new Error(
-    `No buyable ${SERVICE_TYPE_ORDER[service].join('/')} SKU with ${service}=true for ${siteCode} (${PRODUCT_DIR_BY_ENV[getRunConfig().environment]})`
-  );
-}
-
-export function isSkuBuyable(siteCode: string, sku: string): boolean {
-  if (getRunConfig().environment !== 'stg') {
-    return true;
-  }
-  const products = readEnvProducts(siteCode);
-  if (!products) {
-    return true;
-  }
-  const hit = products.find((p) => p.sku === sku);
-  if (!hit) {
-    return true;
-  }
-  return hit.canBuy !== false;
-}
-
-/**
- * Next buyable sibling on stg2: same type, canBuy, and every service flag
- * that was true on the failed SKU (so scp/tradeIn fallbacks never pick a no-service row).
- */
-export function resolveBuyableSku(siteCode: string, sku: string): string | undefined {
-  if (isSkuBuyable(siteCode, sku)) {
-    return sku;
-  }
-  const products = readEnvProducts(siteCode);
-  if (!products) {
-    return undefined;
-  }
-  const hit = products.find((p) => p.sku === sku);
-  if (!hit) {
-    return undefined;
-  }
-  return products.find(
-    (p) => p.type === hit.type && p.sku !== sku && isBuyable(p) && hasSameServices(p, hit)
-  )?.sku;
-}
-
-/** Persists canBuy=false on stg2 only. No-op on prod. */
-export function markSkuNotBuyable(siteCode: string, sku: string): void {
-  if (getRunConfig().environment !== 'stg') {
-    return;
-  }
-  const filePath = envProductPath(siteCode, 'stg');
-  const data = readProductsFile(filePath);
-  if (!data) {
-    return;
-  }
-  let changed = false;
-  for (let i = 0; i < data.length; i += 1) {
-    if (data[i].sku === sku) {
-      data[i] = { ...data[i], canBuy: false };
-      changed = true;
-    }
-  }
-  if (!changed) {
-    return;
-  }
-  fs.writeFileSync(filePath, `${JSON.stringify(data, null, 4)}\n`, 'utf8');
-  console.log(`[markSkuNotBuyable] ${siteCode} sku=${sku} canBuy=false (stg2)`);
-}
-
-/**
- * CALL_API → data/products/prod/{SITE}.json (same array shape as stg2, no canBuy).
- * Replaces existing rows of the same type.
- */
-export function writeProdProductEntry(siteCode: string, type: ProductType, product: ResolvedProduct): void {
-  const filePath = envProductPath(siteCode, 'prod');
-  const current = readProductsFile(filePath) ?? [];
-  const entry: EnvProduct = {
-    sku: product.sku,
-    type,
-    ...(product.color ? { color: product.color } : {}),
-    ...(product.name ? { name: product.name } : {}),
-    ...(product.storage ? { storage: product.storage } : {}),
-    ...(product.scp !== undefined ? { scp: product.scp } : {}),
-    ...(product.tradeIn !== undefined ? { tradeIn: product.tradeIn } : {}),
-    ...(product.tradeUp !== undefined ? { tradeUp: product.tradeUp } : {}),
-    ...(product.sim !== undefined ? { sim: product.sim } : {}),
-    ...(product.eup !== undefined ? { eup: product.eup } : {}),
-    ...(product.warranty !== undefined ? { warranty: product.warranty } : {}),
-  };
-  const merged = [...current.filter((p) => p.type !== type), entry].sort(
-    (a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type)
-  );
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, `${JSON.stringify(merged, null, 4)}\n`, 'utf8');
 }
 
 function loadSiteJson(siteCode: string): LoadedSite {
@@ -448,9 +250,12 @@ function loadSiteJson(siteCode: string): LoadedSite {
   }
 
   const data = readJsonFile<Site>(filePath);
+  const profile = getSiteProfile(code);
   const site: LoadedSite = {
     ...data,
     siteCode: code,
+    cluster: profile.cluster,
+    region: profile.region,
     appPackage: getAppPackage(code),
     appActivity: getAppActivity(code),
     searchApiPath: resolveSearchApiPath(code),
@@ -504,13 +309,8 @@ export function listSiteCodes(): string[] {
     .sort();
 }
 
-/** Official regression target sites (43). */
-export const REGRESSION_SITE_CODES = [
-  'AT', 'ES', 'HU', 'IT', 'SE', 'PT', 'FR', 'NL', 'BE', 'BE_FR', 'CZ', 'PL', 'RO', 'UK', 'DE',
-  'AE', 'AE_AR', 'SA', 'SA_EN', 'TR', 'IN', 'IL', 'ZA',
-  'AU', 'JP', 'HK', 'HK_EN', 'ID', 'MY', 'NZ', 'PH', 'SG', 'TH', 'TW', 'VN', 'CN',
-  'CL', 'CO', 'MX', 'PE', 'CA', 'CA_FR', 'US',
-] as const;
+/** Official regression target sites: every site in config/site-profile.ts, in alphabetical order. */
+export const REGRESSION_SITE_CODES = listSites();
 
 export function listRegressionSiteCodes(): string[] {
   return [...REGRESSION_SITE_CODES];

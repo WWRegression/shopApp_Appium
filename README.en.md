@@ -42,7 +42,7 @@ Appium is started automatically by `@wdio/appium-service` when tests run. You do
 | IN | `com.samsung.ecomm.global.in` |
 | US | `com.samsung.ecomm` |
 
-Defined in: `config/site.ts` → `appBySite`
+Defined in: `config/site-profile.ts` → `APPS`
 
 ---
 
@@ -73,13 +73,14 @@ npm.cmd run test:sanity -- --site AU
 ```text
 config/
   run.config.ts           # site / suite / env / release / udid / ports (CLI > env > defaults)
-  site.ts                 # Site types, APK, default features, loadSite / getSiteData
-  site-features.json      # Per-site feature & searchApiPath overrides
-  tc-exclusions.json      # Per-site TC exclusions
+  site-profile.ts         # Site trait data (tables only): cluster/region, APK, features, searchApiPath, N/A TCs
+  site.ts                 # Site types, profile lookups (getSiteProfile/listSites), site-profile + sites-data + products → loadSite / getSiteData
+  products.ts             # data/products read/write (prod/stg2/flagship, SKU per service, canBuy, CALL_API save)
   test-case.catalog.ts    # TC ID ↔ suite (sanity/phase3/flagship) · required features
 
 data/
   sites-data/{SITE}.json  # Per-country fixtures (customer / shipping / product / search …)
+  products/{prod,stg2,flagship}/{SITE}.json  # Product SKUs per env (prod ← CALL_API, stg2 ← manual, flagship ← generator)
   flagship-data/          # Flagship SKU catalog + CSV generator
 
 test/
@@ -133,10 +134,9 @@ Example `product` / `search`:
 - `imSku` + `deviceName` / `color` / `storage` → default mobile (IM) product & options  
 - `haSku` / `vdSku` → HA/VD search & checks (optional per site)  
 - `localKeyword` → local search term (e.g. SEARCH_05)  
-- At runtime, valid SKUs from the API may overlay `site.product` (`CALL_API` → `api.helper` cache)
+- `data/products/{prod|stg2}/{SITE}.json`, when present, overrides `site.product` (CALL_API writes the prod file; file access in `config/products.ts`)
 
-Feature flags: `config/site-features.json` (+ `DEFAULT_SITE_FEATURES` in `site.ts`)  
-TC exclusions: `config/tc-exclusions.json`
+Cluster/region, feature flags, searchApiPath, TC exclusions (N/A): `config/site-profile.ts` (defaults in `DEFAULT_PROFILE`; a site lists only what differs)
 
 ---
 
@@ -276,7 +276,7 @@ Device account lookup (SSO, etc.): `getGoogleAccountEmail` / `getAccountEmail` i
 
 ## Uploading results to DB
 
-1. Put `REPORT_DB_CONNECTION` (results DB access key) in `.env` at the project root — `.env` is git-ignored and read by `wdio.conf.ts` at startup (the value is shared within the team, not through git).  
+1. Put `REPORT_DB_CONNECTION` (results DB access key) in `.env` at the project root — `.env` is git-ignored and read by `wdio.conf.ts` at startup (the value is shared within the team, not through git; `.env.example` lists every key, including `ACCOUNT_PASSWORD`, `WDS_USER_ID`, `WDS_PASSWORD`).  
 2. Enable `reportDb`:
 
 ```bash
@@ -292,8 +292,7 @@ If `releaseName` is empty while `reportDb` is on, `wdio.conf.ts` throws.
 | Goal | Where |
 |------|--------|
 | Edit country fixtures | `data/sites-data/{SITE}.json` |
-| Feature on/off | `config/site-features.json` |
-| Exclude TCs | `config/tc-exclusions.json` |
+| Site cluster / feature on/off / TC exclusions | `config/site-profile.ts` |
 | Register TC suites | `config/test-case.catalog.ts` |
 | Search / PF / cart behavior | `test/pages/search\|pf\|cart.page.ts` |
 | Generate Flagship SKUs | `npm run flagship:skus` (`data/flagship-data/generator`) |
@@ -308,7 +307,7 @@ If `releaseName` is empty while `reportDb` is on, `wdio.conf.ts` throws.
 | Multi-device session issues | `--udid` + distinct ports |
 | npm fails in PowerShell | Use `npm.cmd` |
 | Cannot find WebView elements | Still on Native? Did you call `prepareWebViewPage`? |
-| Whole TC skipped | catalog / `requiresFeatures` / `tc-exclusions` |
+| Whole TC skipped | catalog / `requiresFeatures` / `site-profile.ts` excludedTcs |
 | `SITE=ALL` | Run with a single site code (ALL is for the work-queue runner) |
 
 ---

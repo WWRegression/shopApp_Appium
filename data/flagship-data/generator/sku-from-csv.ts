@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { FlagshipProduct } from '../../../test/helpers/flagship-sku.helper';
+import type { FlagshipProduct } from '../../../config/products';
 
 const CSV_PATH = path.join(__dirname, 'Products.csv');
 const OUT_DIR = path.join(__dirname, '../../products/flagship');

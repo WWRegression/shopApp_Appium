@@ -1,6 +1,7 @@
 import { runOrSkip } from '../../../helpers/tc-filter.helper';
 import { CartPage } from '../../../pages/cart.page';
-import { addToCart, getSkuWithService } from '../../../helpers/api.helper';
+import { addToCart } from '../../../helpers/api.helper';
+import { getSkuWithService } from '../../../../config/products';
 
 describe('PROD_CART_04', () => {
   const cartPage = new CartPage();

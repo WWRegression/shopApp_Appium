@@ -1,10 +1,11 @@
 import { runOrSkip } from '../../helpers/tc-filter.helper';
-import { resolveProduct, getProductTypes, writeResolvedSkuEntry } from '../../helpers/api.helper';
+import { resolveProduct, getProductTypes } from '../../helpers/api.helper';
+import { writeProdProductEntry } from '../../../config/products';
 
 /**
  * Resolves a valid IM/VD/HA sku per site via API and writes data/products/prod/{SITE}.json
  * (same array format as stg2). Other TCs pick it up via getSiteData() when --env prod.
- * Filename is prefixed with `_` to run first in the suite.
+ * Runs first: it is the first TC in the catalog (spec order follows the catalog).
  */
 describe('CALL_API', () => {
   it('resolve a valid sku per product type via API', async function () {
@@ -15,7 +16,7 @@ describe('CALL_API', () => {
           console.warn(`[${site.siteCode}][${type}] no valid sku found — keeping static value`);
           continue;
         }
-        writeResolvedSkuEntry(site.siteCode, type, product);
+        writeProdProductEntry(site.siteCode, type, product);
         console.log(`[${site.siteCode}][${type}] → products/prod sku=${product.sku}`);
       }
     });

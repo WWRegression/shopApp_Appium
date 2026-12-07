@@ -42,7 +42,7 @@ Appium 서버는 `@wdio/appium-service`가 테스트 실행 시 **자동으로**
 | IN | `com.samsung.ecomm.global.in` |
 | US | `com.samsung.ecomm` |
 
-정의 위치: `config/site.ts` → `appBySite`
+정의 위치: `config/site-profile.ts` → `APPS`
 
 ---
 
@@ -73,13 +73,14 @@ npm.cmd run test:sanity -- --site AU
 ```text
 config/
   run.config.ts           # site / suite / env / release / udid / 포트 (CLI > env > defaults)
-  site.ts                 # Site 타입, APK, feature 기본값, loadSite / getSiteData
-  site-features.json      # 사이트별 feature·searchApiPath 오버라이드
-  tc-exclusions.json      # 사이트별 TC 제외
+  site-profile.ts         # 사이트 특성 데이터(표만): cluster/region, APK, feature, searchApiPath, N/A TC
+  site.ts                 # Site 타입, profile 조회(getSiteProfile/listSites), site-profile + sites-data + 제품 → loadSite / getSiteData
+  products.ts             # data/products 읽기·쓰기 (prod/stg2/flagship, 서비스별 SKU, canBuy, CALL_API 저장)
   test-case.catalog.ts    # TC ID ↔ suite(sanity/phase3/flagship) · required features
 
 data/
   sites-data/{SITE}.json  # 국가별 픽스처 (고객/배송/product/search …)
+  products/{prod,stg2,flagship}/{SITE}.json  # 환경별 제품 SKU (prod ← CALL_API, stg2 ← 수동, flagship ← generator)
   flagship-data/          # Flagship SKU 카탈로그 + CSV generator
 
 test/
@@ -133,10 +134,9 @@ wdio.conf.ts              # WDIO 진입점 (capabilities, Appium service, hooks)
 - `imSku` + `deviceName` / `color` / `storage` → 모바일(IM) 기본 상품·옵션  
 - `haSku` / `vdSku` → HA/VD 검색·검증용 (사이트에 따라 생략 가능)  
 - `localKeyword` → 현지 검색어 (예: SEARCH_05)  
-- 실행 시 API로 유효 SKU가 해석되면 `site.product`에 오버레이됩니다 (`CALL_API` → `api.helper` 캐시)
+- `data/products/{prod|stg2}/{SITE}.json`이 있으면 `site.product`를 덮어씁니다 (prod 파일은 `CALL_API`가 저장, 파일 처리는 `config/products.ts`)
 
-Feature on/off: `config/site-features.json` (+ `DEFAULT_SITE_FEATURES` in `site.ts`)  
-TC 제외: `config/tc-exclusions.json`
+Cluster/region, feature on/off, searchApiPath, TC 제외(N/A): `config/site-profile.ts` (기본값은 `DEFAULT_PROFILE`, 사이트는 다른 것만 적음)
 
 ---
 
@@ -276,7 +276,7 @@ npm run build
 
 ## DB 결과 업로드
 
-1. 프로젝트 최상위 `.env`에 `REPORT_DB_CONNECTION`(결과 DB 접속 키) 넣기 — `.env`는 git 제외, `wdio.conf.ts`가 실행 시 읽음 (값은 팀에서 따로 공유)  
+1. 프로젝트 최상위 `.env`에 `REPORT_DB_CONNECTION`(결과 DB 접속 키) 넣기 — `.env`는 git 제외, `wdio.conf.ts`가 실행 시 읽음 (값은 팀에서 따로 공유, 항목 목록은 `.env.example`: `ACCOUNT_PASSWORD`, `WDS_USER_ID`, `WDS_PASSWORD` 포함)  
 2. `reportDb` 켜기:
 
 ```bash
@@ -292,8 +292,7 @@ npm run test:sanity -- --site DE --release R26 --report-db
 | 목적 | 위치 |
 |------|------|
 | 국가 픽스처 수정 | `data/sites-data/{SITE}.json` |
-| Feature on/off | `config/site-features.json` |
-| TC 제외 | `config/tc-exclusions.json` |
+| 사이트 cluster / feature on/off / TC 제외 | `config/site-profile.ts` |
 | TC suite 등록 | `config/test-case.catalog.ts` |
 | 검색/PF/카트 동작 | `test/pages/search|pf|cart.page.ts` |
 | Flagship SKU 생성 | `npm run flagship:skus` (`data/flagship-data/generator`) |
@@ -308,7 +307,7 @@ npm run test:sanity -- --site DE --release R26 --report-db
 | 여러 기기인데 session 꼬임 | `--udid` + 포트 분리 |
 | PowerShell에서 npm 실패 | `npm.cmd` 사용 |
 | WebView 요소를 못 찾음 | Native에 있는지, `prepareWebViewPage` 했는지 |
-| TC가 통째로 skip | catalog / `requiresFeatures` / `tc-exclusions` |
+| TC가 통째로 skip | catalog / `requiresFeatures` / `site-profile.ts` excludedTcs |
 | SITE=ALL | 단일 사이트 코드로 실행 (ALL은 work-queue용) |
 
 ---

@@ -1,6 +1,7 @@
 import { getRunConfig } from '../../../config/run.config';
 import { runOrSkip } from '../../helpers/tc-filter.helper';
-import { loadFlagshipProducts, toShopCategory } from '../../helpers/flagship-sku.helper';
+import { toShopCategory } from '../../helpers/flagship-sku.helper';
+import { loadFlagshipProducts } from '../../../config/products';
 import { getCurrentWebViewPage } from '../../helpers/context.helper';
 import { ShopPage } from '../../pages/shop.page';
 import { PfPage } from '../../pages/pf.page';

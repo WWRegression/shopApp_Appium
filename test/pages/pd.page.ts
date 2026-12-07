@@ -3,7 +3,7 @@ import { PdTradeUpService } from '../services/tradeup/pd-tradeup.service';
 import { PdScPlusService } from '../services/scplus/pd-scplus.service';
 import { PdEupService } from '../services/eup/pd-eup.service';
 import { PdSimService } from '../services/sim/pd-sim.service';
-import { FlagshipWatchProduct } from '../helpers/flagship-sku.helper';
+import type { FlagshipWatchProduct } from '../../config/products';
 import { normalizeProductName, normalizeText, productNameMatches, resolveDisplayColor } from '../helpers/data.helper';
 import { markFailedAndStop, FieldCheck } from '../helpers/report.helper';
 import { getElementLabel, scrollAndJsClick, clickIfDisplayed, scrollUntilVisible, isDisplayedOrFalse, waitForDisplayedOrFalse } from '../helpers/element.helper';
