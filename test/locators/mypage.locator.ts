@@ -1043,7 +1043,8 @@ export class MypageLocator {
         contains(@text, 'Save') or
         contains(@text, 'Opslaan') or
         contains(@text, 'Sauvegarder') or
-        contains(@text, 'Spara')
+        contains(@text, 'Spara') or
+        contains(@text, 'Redden')
       ]`
     );
   }

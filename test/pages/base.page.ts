@@ -204,7 +204,8 @@ export class BasePage {
       "Élő beszélgetés",
       " צ׳אט",
       "Canlı destek",
-      "客服"
+      "客服",
+      "Samsung AI Assistant"
     ],
     'SETUP': ['Universal Build Config']
   };
