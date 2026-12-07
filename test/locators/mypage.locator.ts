@@ -461,7 +461,7 @@ export class MypageLocator {
   }
 
   get myQRCode() {
-    return $(`//android.view.View[contains(@content-desc, 'QR') and .//android.widget.ImageView]`);
+    return $(`//android.view.View[contains(@content-desc, 'QR') or contains(@content-desc, '我的二維碼') and .//android.widget.ImageView]`);
   }
 
   get myQRCodePage() {
@@ -496,6 +496,7 @@ export class MypageLocator {
         or contains(@content-desc, "תיבת הודעות")
         or contains(@content-desc, "通知")
         or contains(@content-desc, "Notificação")
+        or contains(@content-desc, "Bildirimler")
       ) and .//android.widget.ImageView]`
     );
   }
@@ -514,6 +515,15 @@ export class MypageLocator {
       or contains(@content-desc, "Nu există notificări noi")
       or contains(@content-desc, "Du har inga nya notifieringar")
       or contains(@content-desc, "Nemáš žádné nové notifikace")
+      or contains(@content-desc, "Il n’y a pas de nouvelles notifications")
+      or contains(@content-desc, "未收到新的通知接收提醒")
+      or contains(@content-desc, "لا يوجد تنبيهات جديدة ")
+      or contains(@content-desc, "Skrzynka odbiorcza")
+      or contains(@content-desc, "Er zijn geen nieuwe meldingen")
+      or contains(@content-desc, "Non ci sono nuove notifiche")
+      or contains(@content-desc, "Aucune nouvelle notification.")
+      or contains(@content-desc, "Nemáš žádné nové notifikace")
+      or contains(@content-desc, "Nincs új értesítésed.")
       ]
       | //android.view.View[@content-desc != '' and ./android.widget.ImageView and ./android.widget.Button]
       | //android.widget.ImageView[@content-desc != '' and ./android.widget.Button]`

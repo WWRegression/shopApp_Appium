@@ -227,7 +227,7 @@ export class ShopLocator {
     const literal = xpathLiteral(name.trim().replace(/\s+/g, ' '));
     return $(
       `//*[normalize-space(@content-desc)=${literal} or normalize-space(substring-after(@content-desc, '\n'))=${literal}]` +
-        `[not(ancestor::android.widget.ScrollView or ancestor::android.widget.HorizontalScrollView)]`
+      `[not(ancestor::android.widget.ScrollView or ancestor::android.widget.HorizontalScrollView)]`
     );
   }
 
@@ -569,12 +569,22 @@ export class ShopLocator {
       @content-desc = 'メールアドレスを承認する' or
       @content-desc = 'Välkommen till Samsung Student Shop'
     ]
-    | ${HEADER_REGION_XPATH}/android.view.View[@content-desc = 'Student Store' or @content-desc = 'Student store']
+    | ${HEADER_REGION_XPATH}/android.view.View[
+      @content-desc = 'Student Store' or
+      @content-desc = 'Student store' or
+      @content-desc = 'Promotion' or
+      @content-desc = 'Samsung Student Store' or
+      @content-desc = 'Sklep Samsung dla Edukacji' or
+      @content-desc = 'Üye ol' or
+      @content-desc = '教育優惠7折起' or
+      @content-desc = 'Samsung Education Shop' or
+      @content-desc = 'Education Offers'
+    ]
     | //android.widget.TextView[
       contains(@text, 'Eğitim İndirim Programı’na kaydolmak') or
       @text = 'Sign in to IDMe'
     ]`
-  );
+    );
   }
 
   get corporateStorePage() {
@@ -598,13 +608,20 @@ export class ShopLocator {
         @content-desc='GOVLoginEDU'
       ]
       |
-      ${HEADER_REGION_XPATH}/android.view.View[@content-desc = 'Corporate Store']`
+      ${HEADER_REGION_XPATH}/android.view.View[
+      @content-desc = 'Corporate Store' or
+      @content-desc = 'İş Ortaklarına Özel Mağaza' or
+      @content-desc = 'Samsung Corporate Shop' or
+      @content-desc = 'Corporate offer'
+      ]`
     );
   }
 
   get vipStorePage() {
     return $(
-      `${HEADER_REGION_XPATH}/android.view.View/android.widget.Button[contains(@content-desc, 'VIP Offers') or contains(@content-desc, 'VIP offers')]`
+      `${HEADER_REGION_XPATH}/android.view.View/android.widget.Button[contains(@content-desc, 'VIP Offers') or contains(@content-desc, 'VIP offers')]
+      | 
+      ${HEADER_REGION_XPATH}/android.view.View[@content-desc = 'VIP Offers' or @content-desc = 'VIP offers']`
     );
   }
 
