@@ -66,6 +66,7 @@ export class CartTradeInPopupService {
       throw new Error('[Cart.TRADEIN] popup did not open');
     }
     log(`popup opened, devices: ${this.deviceValues(input).join(' > ') || '-'}`);
+    await driver.pause(2000);
     await this.processStepFlow(input);
     log('done');
   }
@@ -130,6 +131,7 @@ export class CartTradeInPopupService {
       case 'apply-discount':
         // TW draws the terms after the step button changes
         await this.locator.termsCheckboxes[0].waitForExist({ timeout: 1000 }).catch(() => undefined);
+        await this.selectDevice(input);
         await this.checkAllTerms();
         await this.enterImeiIfShown(input.imei, WAIT_MS, true);
         break;
