@@ -256,7 +256,7 @@ async function fetchSkuStatus(site: LoadedSite, sku: string): Promise<SkuStatus>
     ...normalizeServices(data.addedServices),
     ...normalizeServices(data.supportedAvailableServices),
   ]);
-  if (['ae', 'ae_ar'].includes(siteCode) && services.has('tradeIn')) {
+  if (['ae', 'ae_ar', 'vn'].includes(siteCode) && services.has('tradeIn')) {
     services.add('tradeUp');
   }
   return { sku, stockLevel: data.stock?.stockLevel ?? 0, salesStatus: data.salesStatus, services };
