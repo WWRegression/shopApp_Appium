@@ -31,13 +31,18 @@ export const SAMSUNG_ACCOUNT_SETTINGS_ACTIVITY = 'SettingMainPreference';
 const SAMSUNG_ACCOUNT_SETTINGS_ACTION = 'com.samsung.android.samsungaccount.action.OPEN_SASETTINGS';
 const SETTINGS_PACKAGE = 'com.android.settings';
 const KEYCODE_ENTER = 66;
-const ACCOUNT_Info = 'wise1004!';
 
-/** STG(WDS) sign-in account; fill in the team account. */
-const WDS_ACCOUNT = {
-  userId: '',
-  pw: '',
-};
+/** Test account password from .env (git-ignored): ACCOUNT_PASSWORD — shared by the Gmail, Email and Samsung accounts. */
+function getAccountPassword(): string {
+  const pw = process.env.ACCOUNT_PASSWORD ?? '';
+  markFailedAndStop([{ label: 'account password not set (ACCOUNT_PASSWORD in .env)', pass: Boolean(pw) }], 'getAccountPassword');
+  return pw;
+}
+
+/** STG(WDS) sign-in account from .env (git-ignored): WDS_USER_ID / WDS_PASSWORD. */
+function getWdsAccount(): { userId: string; pw: string } {
+  return { userId: process.env.WDS_USER_ID ?? '', pw: process.env.WDS_PASSWORD ?? '' };
+}
 
 export class LoginPage extends BasePage {
   private readonly locator = new LoginLocator();
@@ -50,7 +55,7 @@ export class LoginPage extends BasePage {
   gmailAccount(): { email: string; pw: string } {
     return {
       email: getGoogleAccountEmail(),
-      pw: ACCOUNT_Info,
+      pw: getAccountPassword(),
     };
   }
 
@@ -58,7 +63,7 @@ export class LoginPage extends BasePage {
   emailAccount(): { email: string; pw: string } {
     return {
       email: getAccountEmail(),
-      pw: ACCOUNT_Info,
+      pw: getAccountPassword(),
     };
   }
 
@@ -103,7 +108,7 @@ export class LoginPage extends BasePage {
       await clickIfDisplayed(this.locator.ssoConfirmVerifyNumberButton, 5000);
 
       await markFailedAndStop(
-        () => setElementValue(this.locator.ssoConfirmPasswordInput, ACCOUNT_Info, { timeout: 5000 }),
+        () => setElementValue(this.locator.ssoConfirmPasswordInput, getAccountPassword(), { timeout: 5000 }),
         '[signOutOnDevice] pw confirm input not found'
       );
       // OK button overlaps the navigation bar, so submit with ENTER
@@ -587,9 +592,10 @@ export class LoginPage extends BasePage {
       return false;
     }
 
-    if (!WDS_ACCOUNT.userId || !WDS_ACCOUNT.pw) {
+    const account = getWdsAccount();
+    if (!account.userId || !account.pw) {
       markFailedAndStop(
-        [{ label: 'WDS_ACCOUNT set (userId/pw in test/pages/login.page.ts)', pass: false }],
+        [{ label: 'WDS account not set (WDS_USER_ID / WDS_PASSWORD in .env)', pass: false }],
         'wdsLoginIfNeeded'
       );
     }
@@ -600,8 +606,8 @@ export class LoginPage extends BasePage {
     await switchToWebView(10000).catch(() => undefined);
     await switchToNative();
 
-    await setElementValue(this.locator.wdsIdInput, WDS_ACCOUNT.userId);
-    await setElementValue(this.locator.wdsPwInput, WDS_ACCOUNT.pw);
+    await setElementValue(this.locator.wdsIdInput, account.userId);
+    await setElementValue(this.locator.wdsPwInput, account.pw);
     await clickElement(this.locator.wdsConfirmButton);
     await this.locator.wdsConfirmButton
       .waitForDisplayed({ timeout: 15000, reverse: true })
