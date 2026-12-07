@@ -72,6 +72,7 @@ export class OfferLocator {
 /* t&c: when opened, header and content are one view whose content-desc starts with the header -------------------------------------------------------------*/
   get tncSection() {
     const label = [
+      'Terms & Conditions',
       'Terms and Condition',
       'Termes et conditions',
       'Conditions générales',
