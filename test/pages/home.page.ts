@@ -50,7 +50,7 @@ export class HomePage extends BasePage {
     const acceptButton = this.popupLocator.cookieAcceptButton;
     let shown = await waitForDisplayedOrFalse(acceptButton, { timeout: 5000 });
     // Welcome and promotion popups can stack on top of the cookie popup — close them one by one until it shows
-    for (let closed = 0; !shown && closed < 3; closed += 1) {
+    for (let closed = 0; !shown && closed < 4; closed += 1) {
       if (!(await this.closeTopPopup({ keepCookie: true }))) {
         break;
       }

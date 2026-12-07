@@ -84,9 +84,11 @@ export class PopupLocator {
             or contains(@content-desc, "Anuluj")
             or contains(@content-desc, "Hủy bỏ")
             or contains(@content-desc, "Hủy")
+            or contains(@content-desc, "Bỏ qua")
             or contains(@content-desc, "Schliessen")
             or contains(@content-desc, "Kembali")
             or contains(@content-desc, "ยกเลิก")
+            or contains(@content-desc, "ปิด")
             or contains(@content-desc, "Verwerfen")
             or contains(@content-desc, "Dismiss")
             or contains(@content-desc, "Más tarde")
@@ -95,8 +97,11 @@ export class PopupLocator {
             or contains(@content-desc, "Ignorer")
             or contains(@content-desc, "Descartar")
             or contains(@content-desc, "稍後更新")
+            or contains(@content-desc, "解除")
             or contains(@content-desc, "Update Later")
             or contains(@content-desc, "Bezárás")
+            or contains(@content-desc, "Odrzuć")
+            or contains(@content-desc, "Kapat")
           )
           and not(
             preceding-sibling::android.view.View[

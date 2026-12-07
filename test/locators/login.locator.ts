@@ -168,6 +168,7 @@ export class LoginLocator {
       or @content-desc = 'ข้าม'
       or @content-desc = 'Atla'
       or @content-desc = 'Bỏ qua'
+      or @content-desc = 'تجاوز '
       ])[1]`
     );
   }
