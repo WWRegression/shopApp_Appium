@@ -3,7 +3,7 @@ import { markFailed } from '../../../helpers/report.helper';
 import { PfPage } from '../../../pages/pf.page';
 import { ShopPage, type CategoryMismatch } from '../../../pages/shop.page';
 
-/** Verify L0/L1 category navigation: each page title, and PF vs BC/PD product name on the first L1 (or L0 without L1). */
+/** test sample code ++ Verify L0/L1 category navigation: each page title, and PF vs BC/PD product name on the first L1 (or L0 without L1). */
 describe('PROD_SHOP_01', () => {
   const shopPage = new ShopPage();
   const pfPage = new PfPage();
