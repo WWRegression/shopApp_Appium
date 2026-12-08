@@ -84,7 +84,7 @@ export const testCaseCatalog: TestCaseMeta[] = [
   { tcId: 'PROD_BACKWARD_02', testTypes: ['phase3'], envs: ['prod'], description: 'Wishlist to payment and back' },
   { tcId: 'PROD_BACKWARD_03', testTypes: ['phase3'], envs: ['prod'], description: 'Back from Chat, KV, search' },
   // Last: clears app data and leaves the debug/backend setup off
-  { tcId: 'PROD_HOME_05', testTypes: ['phase3'], envs: ['prod'], description: 'Guest: change country' },
+  { tcId: 'PROD_HOME_05', testTypes: ['phase3'], envs: ['prod', 'stg'], description: 'Guest: change country' },
 
   // Flagship: UAT runs on stg, PostUnpack on prod
   { tcId: 'UAT_APP_01', testTypes: ['flagship'], envs: ['prod', 'stg'], description: 'PF card to BC/PD' },
