@@ -125,8 +125,8 @@ const MORE_SAMSUNG_APPS = [
 /** URL path of menus that open inside the app WebView, where the native tree shows no page text (e.g. UK). Same English paths in every country. */
 export const SHOP_MENU_URL_PATHS: Partial<Record<ShopMenuPage, string[]>> = {
   samsungCarePlus: ['/samsung-care-plus'],
-  // CA opens /live-shopping
-  samsungLive: ['/samsung-live', '/live-shopping', '/offer/live/'],
+  // CA opens /live-shopping, CZ /future-store
+  samsungLive: ['/samsung-live', '/live-shopping', '/offer/live/', '/future-store'],
   supportHome: ['/support/'],
   contact: ['/support/contact', '#contact', '/info/contactus'],
   shopQnA: ['/shop-faq'],
