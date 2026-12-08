@@ -304,13 +304,25 @@ export function getScrolledDistanceBetween(before: AreaContent, after: AreaConte
   }
   // No whole text edge (a paragraph longer than the area, SA_EN links only): pair same-named whole buttons
   const buttonShifts: number[] = [];
+  const uniqueShifts: number[] = [];
   for (const button of after.buttons.filter((b) => !b.cutTop && !b.cutBottom)) {
+    // A name seen once on each read cannot pair with the wrong button
+    const unique =
+      after.buttons.filter((b) => b.name === button.name).length === 1 &&
+      before.buttons.filter((p) => p.name === button.name).length === 1;
     for (const prev of before.buttons.filter((p) => p.name === button.name && !p.cutTop && !p.cutBottom)) {
       buttonShifts.push(prev.top - button.top);
+      if (unique) {
+        uniqueShifts.push(prev.top - button.top);
+      }
     }
   }
   if (buttonShifts.length === 0) {
     return expected;
+  }
+  // Unique names are trusted even far from the expected distance (TW: Back left the page 161px lower, expected 0)
+  if (uniqueShifts.length > 0) {
+    return mostCommonShift(uniqueShifts, expected);
   }
   // A shift shared by two or more pairs, or one near the expected distance; else the expected distance
   const best = mostCommonShift(buttonShifts, expected);

@@ -99,6 +99,7 @@ export class OfferLocator {
       ' تطبق الشروط والأحكام',
       'בכפוף לתנאי השימוש',
       'Termini e Condizioni',
+      'Aplican términos y condiciones'
     ]
       .map((text) => `starts-with(@content-desc, '${text}')`)
       .join(' or ');

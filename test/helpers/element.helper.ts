@@ -437,18 +437,18 @@ export type LinkResult = { name: string; pass: boolean; opened: boolean; expecte
 /** Taps every link (Button) in the container once, top to bottom, and returns whether each opened its page. */
 export async function verifyHyperlinkRedirects(getContainer: () => ChainablePromiseElement): Promise<LinkResult[]> {
   const results: LinkResult[] = [];
+  const scrollArea = () => getContainer().$('.//android.widget.ScrollView');
+  const hasScrollArea = await scrollArea().isExisting();
   // UiAutomator2 leaves offscreen nodes out by default, so show them to find a link anywhere in the container
   const { allowInvisibleElements } = (await driver.getSettings()) as { allowInvisibleElements: boolean };
   await driver.updateSettings({ allowInvisibleElements: true });
   const hasLink = await getContainer().$('.//android.widget.Button').isExisting();
   await driver.updateSettings({ allowInvisibleElements });
-  if (!hasLink) {
+  // Flutter leaves links below a scroll area's fold out of the tree even then (UK), so a scroll area is always walked
+  if (!hasLink && !hasScrollArea) {
     console.log('[verifyHyperlinkRedirects] no link — passed');
     return results;
   }
-  // A long T&C has its own scroll area; without one the page scrolls (PT)
-  const scrollArea = () => getContainer().$('.//android.widget.ScrollView');
-  const hasScrollArea = await scrollArea().isExisting();
   const getArea = () => (hasScrollArea ? scrollArea() : getContainer());
   if (hasScrollArea) {
     await withoutIdleWait(() => scrollAreaToTop(getArea()));
@@ -515,13 +515,16 @@ export async function verifyHyperlinkRedirects(getContainer: () => ChainableProm
 
     // 60% keeps a shared text on both screens; the page scrolls from mid-screen (a drag near BNB opens the notification panel)
     const distance = hasScrollArea ? Math.round((current.box.bottom - current.box.top) * 0.6) : 0;
+    const pixelsBefore = hasScrollArea && current.filledByText ? await getArea().takeScreenshot().catch(() => '') : '';
     await withoutIdleWait(() => (hasScrollArea ? scrollWithinElement(getArea(), distance) : scrollListDown()));
     const next = await withoutIdleWait(() => getTextsAndButtonsInArea(getArea()));
     // End only when the screen did not change; a non-positive distance on a changed screen is a mispaired repeated text, so the last scroll is used
     const measured = getScrolledDistanceBetween(current, next, lastScroll || distance);
-    // A paragraph taller than the scroll area keeps the same clipped bounds while it scrolls (IT), so it is not the end.
-    // Scroll area only: without one the area is the T&C section, whose own label fills it (AE_AR)
-    const insideLongText = hasScrollArea && next.filledByText;
+    let insideLongText = hasScrollArea && next.filledByText;
+    if (insideLongText && next.snapshot === current.snapshot && pixelsBefore) {
+      const pixelsAfter = await getArea().takeScreenshot().catch(() => '');
+      insideLongText = pixelsAfter !== '' && pixelsAfter !== pixelsBefore;
+    }
     const moved = next.snapshot === current.snapshot ? (insideLongText ? lastScroll || distance : 0) : measured > 0 ? measured : lastScroll;
     atEnd = moved <= 0;
     offset += Math.max(moved, 0);
