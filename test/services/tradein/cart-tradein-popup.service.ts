@@ -54,6 +54,7 @@ const STEP_BY_LABEL: Record<string, CartTradeInStep> = {
   'enter imei': 'enter-imei',
   'check device condition': 'check-condition',
   'apply discount': 'apply-discount',
+  'trade in detail': 'check-condition'
 };
 const log = (message: string): void => console.warn(`[Cart.TRADEIN] ${message}`);
 

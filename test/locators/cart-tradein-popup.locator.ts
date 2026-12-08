@@ -83,7 +83,7 @@ export class CartTradeInPopupLocator {
   }
 
   get conditionGroups() {
-    return $$(`${this.popup} .condition-radio, ${this.popup} .condition-button-container, .trade-in-question-button-container, ${this.popup} .condition-radio`);
+    return $$(`${this.popup} .condition-radio, ${this.popup} .condition-button-container, .trade-in-question-button-container, ${this.popup} .condition-radio, ${this.popup} .sc-tradein-btn`);
   }
 
   readonly conditionOptions = 'input[type="radio"], button, input[type="checkbox"]';
@@ -132,7 +132,10 @@ export class CartTradeInPopupLocator {
    */
   get imeiCheckButton() {
     return $(
-      `${this.popup} button[class*="imei"]:not([data-an-la$=":close"]):not([data-an-la$=":next"]):not(.modal__close):not([disabled])`
+      [
+        `${this.popup} button[class*="imei"]:not([data-an-la$=":close"]):not([data-an-la$=":next"]):not(.modal__close):not([disabled])`,
+        `${this.popup} .trade-in-imei-enter`
+      ].join(',')
     );
   }
 
