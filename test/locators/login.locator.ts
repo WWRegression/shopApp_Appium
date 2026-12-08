@@ -11,6 +11,7 @@ export class LoginLocator {
         contains(@content-desc, 'Country')
         or contains(@content-desc, '國家')
         or contains(@content-desc, 'país')
+        or contains(@content-desc, 'País')
       ]`
     );
   }
@@ -169,6 +170,7 @@ export class LoginLocator {
       or @content-desc = 'Atla'
       or @content-desc = 'Bỏ qua'
       or @content-desc = 'تجاوز '
+      or @content-desc = 'Overslaan'
       ])[1]`
     );
   }
@@ -276,6 +278,11 @@ export class LoginLocator {
 
   get wdsPwInput() {
     return $("//android.widget.EditText[@resource-id='passwordInput']");
+  }
+
+  /** WDS login control in the page WebView: <a href="javascript:SSO0101_V.sslChkAction();"><img alt="login"> */
+  get wdsLoginLink() {
+    return $('a[href*="sslChkAction"]');
   }
 
   get wdsConfirmButton() {

@@ -111,6 +111,7 @@ export class PopupLocator {
             ]
           )
         ]
+      | //android.view.View[@content-desc = '忽略此版本']
       | //*[@class = 'android.view.View' and @content-desc = "Don't ask again"]
       | ${AD_OVERLAY_CLOSE}`
     );
