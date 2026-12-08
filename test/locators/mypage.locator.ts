@@ -1,3 +1,4 @@
+import { getSiteData } from '../../config/site';
 import { HeaderLocator } from './header.locator';
 
 export const DASHBOARD_MENUS = ['rewards', 'vouchers', 'wishlist'] as const;
@@ -188,7 +189,6 @@ export class MypageLocator {
         or contains(@content-desc, "Mes coupons")
         or contains(@content-desc, "I tuoi codici sconto")
         or contains(@content-desc, "Tegoedbonnen")
-        or contains(@content-desc, "优惠券")
         or contains(@content-desc, "Kupony")
         or contains(@content-desc, "Kuponger")
         or contains(@content-desc, "Phiếu mua hàng")
@@ -205,6 +205,12 @@ export class MypageLocator {
         or contains(@content-desc, "שוברים")
         or contains(@content-desc, "Coupons")
       ]`
+    );
+  }
+
+  get vouchersCN() {
+    return $(
+      `//android.view.View[contains(@content-desc,"星钻") and not(contains(@content-desc,"标签"))]/following-sibling::android.view.View[contains(@content-desc,"优惠券")][1]`
     );
   }
 
@@ -243,7 +249,7 @@ export class MypageLocator {
       case 'rewards':
         return this.rewardsPoints;
       case 'vouchers':
-        return this.vouchers;
+        return getSiteData().siteCode === 'CN' ? this.vouchersCN : this.vouchers;
       case 'wishlist':
         return this.wishlist;
     }

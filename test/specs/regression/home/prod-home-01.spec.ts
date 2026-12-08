@@ -11,7 +11,7 @@ import { ShopPage } from '../../../pages/shop.page';
 describe('PROD_HOME_01', () => {
   const onboardingPage = new OnboardingPage();
   const loginPage = new LoginPage();
-  const homePage = new HomePage();  
+  const homePage = new HomePage();
   const mypagePage = new MypagePage();
   const shopPage = new ShopPage();
 
@@ -27,6 +27,7 @@ describe('PROD_HOME_01', () => {
       await onboardingPage.clickAssuranceCancelIfShown();
       await onboardingPage.selectTrustArcCookie('decline');
       await onboardingPage.agreeToPrivacyAndTerms();
+      await onboardingPage.clickAssuranceCancelIfShown();
       await onboardingPage.selectNotification('yes');
       await onboardingPage.clickGetStarted();
       await onboardingPage.allowNotificationPermission();
@@ -37,6 +38,7 @@ describe('PROD_HOME_01', () => {
       await shopPage.verifyCountry(site.countryName);
 
       await homePage.configureUniversalBuild();
+      await onboardingPage.clickAssuranceCancelIfShown();
       await onboardingPage.selectTrustArcCookieIfShown('decline');
       await loginPage.continueAsGuestIfShown();
 

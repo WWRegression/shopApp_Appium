@@ -44,11 +44,12 @@ export class OnboardingPage extends BasePage {
   }
 
   /** Clicks Cancel on the Adobe Assurance PIN screen when it is shown; true when it was closed. */
-  async clickAssuranceCancelIfShown(timeoutMs = 3000): Promise<boolean> {
+  async clickAssuranceCancelIfShown(timeoutMs?: number): Promise<boolean> {
+    const waitMs = timeoutMs ?? (getSiteData().siteCode === 'CN' ? 10000 : 3000);
     await switchToNative();
     let closed = 0;
     // The app opens the Assurance screen twice in a row, so a second one can be left after the first Cancel
-    while (closed < 2 && (await clickIfDisplayed(this.popupLocator.assuranceCancelButton, closed === 0 ? timeoutMs : 1000))) {
+    while (closed < 2 && (await clickIfDisplayed(this.popupLocator.assuranceCancelButton, closed === 0 ? waitMs : 1000))) {
       closed += 1;
       console.log('[clickAssuranceCancelIfShown] clicked Cancel');
     }

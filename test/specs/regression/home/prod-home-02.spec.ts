@@ -27,6 +27,7 @@ describe('PROD_HOME_02', () => {
       await onboardingPage.clickAssuranceCancelIfShown();
       await onboardingPage.selectTrustArcCookie('accept');
       await onboardingPage.agreeToPrivacyAndTerms();
+      await onboardingPage.clickAssuranceCancelIfShown();
       await onboardingPage.selectNotification('no');
       await onboardingPage.clickGetStarted();
       await loginPage.selectStoreAndSignInIfShown();
@@ -39,10 +40,12 @@ describe('PROD_HOME_02', () => {
       await shopPage.verifyCountry(site.countryName);
 
       await homePage.configureUniversalBuild();
+      await onboardingPage.clickAssuranceCancelIfShown();
       await onboardingPage.selectTrustArcCookieIfShown('accept');
       await loginPage.loginOnSelectProfileIfShown();
       await loginPage.selectStoreAndSignInIfShown();
-      await loginPage.skipPurpose();
+      await loginPage.clickLoginBtnOnLoginPageForCnIn();
+      await loginPage.skipPurpose(); `                           `
 
       await mypagePage.openPushNotificationMenu();
       await mypagePage.verifyNotification('no');
