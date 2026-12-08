@@ -222,7 +222,7 @@ function normalizeServices(raw: string[] | undefined): SiteFeatureName[] {
 
 /** A service counts only if a catalog TC requires it and site.features allows it. */
 function getExpectedServices(site: LoadedSite, type: ProductType): SiteFeatureName[] {
-  const usedInCatalog = new Set(testCaseCatalog.flatMap((tc) => tc.requiresFeatures ?? []));
+  const usedInCatalog = new Set(testCaseCatalog.flatMap((tc) => tc.requiredFeatures ?? []));
   return SERVICE_FEATURES_BY_TYPE[type].filter((f) => usedInCatalog.has(f) && site.features[f] !== false);
 }
 

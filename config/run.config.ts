@@ -8,7 +8,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { listTestCasesForSuite } from './test-case.catalog';
+import { listTestCasesForTestType } from './test-case.catalog';
 
 export type TestType = 'sanity' | 'phase3' | 'flagship';
 
@@ -129,10 +129,10 @@ export function getRunConfig(): RunConfig {
 }
 
 /**
- * Spec files of only the TCs in the suite, in catalog order (CALL_API, HOME_01, HOME_02 first).
+ * Spec files of only the TCs in the test type and --env, in catalog order (CALL_API, HOME_01, HOME_02 first).
  * A spec file is named after its TC ID: PROD_HOME_01 → prod-home-01.spec.ts, CALL_API → _call-api.spec.ts.
  */
-export function getSpecsForTestType(testType: TestType): string[] {
+export function getSpecsForTestType(testType: TestType, env: AppEnvironment): string[] {
   if (testType === 'flagship') {
     return ['./test/specs/flagship/**/*.ts'];
   }
@@ -143,7 +143,7 @@ export function getSpecsForTestType(testType: TestType): string[] {
       specByName.set(path.basename(file, '.spec.ts').replace(/^_/, ''), path.join(specDir, file));
     }
   }
-  return listTestCasesForSuite(testType).flatMap((tc) => {
+  return listTestCasesForTestType(testType, env).flatMap((tc) => {
     const spec = specByName.get(tc.tcId.toLowerCase().replace(/_/g, '-'));
     if (!spec) {
       console.warn(`[specs] no spec file for ${tc.tcId}`);

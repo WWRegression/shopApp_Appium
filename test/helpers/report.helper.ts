@@ -67,7 +67,7 @@ interface CurrentTc {
 
 let currentTc: CurrentTc | undefined;
 
-/** Sets the TC that afterTest uploads; upload=false keeps it out of the DB (TC not in this suite). */
+/** Sets the TC that afterTest uploads; upload=false keeps it out of the DB (TC not in this test type or env). */
 export function setCurrentTc(tcId: string, upload = true): void {
   currentTc = { tcId, upload };
 }

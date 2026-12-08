@@ -12,7 +12,7 @@ Built with **Appium 2 + WebdriverIO 9 + TypeScript + Mocha**. Runs Sanity / Phas
 1. [Prerequisites](#prerequisites) — device, Node, APK  
 2. [Quick start](#quick-start) — run once  
 3. [Project layout](#project-layout) — where to change what  
-4. [Run configuration](#run-configuration) — `--site`, suite, ports  
+4. [Run configuration](#run-configuration) — `--site`, test type, ports  
 5. [Writing tests](#writing-tests) — Spec / Page / Locator / site data  
 
 ---
@@ -72,11 +72,11 @@ npm.cmd run test:sanity -- --site AU
 
 ```text
 config/
-  run.config.ts           # site / suite / env / release / udid / ports (CLI > env > defaults)
+  run.config.ts           # site / test type / env / release / udid / ports (CLI > env > defaults)
   site-profile.ts         # Site trait data (tables only): cluster/region, APK, features, searchApiPath, N/A TCs
   site.ts                 # Site types, profile lookups (getSiteProfile/listSites), site-profile + sites-data + products → loadSite / getSiteData
   products.ts             # data/products read/write (prod/stg2/flagship, SKU per service, canBuy, CALL_API save)
-  test-case.catalog.ts    # TC ID ↔ suite (sanity/phase3/flagship) · required features
+  test-case.catalog.ts    # TC ID ↔ testTypes (sanity/phase3/flagship) · envs (prod/stg) · required features
 
 data/
   sites-data/{SITE}.json  # Per-country fixtures (customer / shipping / product / search …)
@@ -148,7 +148,7 @@ Priority: **CLI > environment variables > `config/run.config.ts` defaults**
 |------|-----------|-------------|
 | Site | `--site` / `SITE` | `AU`, `DE`, `US`, … |
 | Suite | npm script → `TEST_TYPE` | `sanity` / `phase3` / `flagship` |
-| Environment | `--env` / `APP_ENV` | `stg` (Flagship UAT) / `prod` |
+| Environment | `--env` / `APP_ENV` | `stg` / `prod` — runs only TCs whose catalog `envs` include it |
 | Release | `--release` / `RELEASE_NAME` | Used when uploading results to DB |
 | Results DB | `--report-db` / `REPORT_DB` | Upload in `afterTest` when true |
 | Device | `--udid` / `UDID` | **Required** when multiple devices are connected |
@@ -159,6 +159,7 @@ Priority: **CLI > environment variables > `config/run.config.ts` defaults**
 ```bash
 npm run test:sanity              # TEST_TYPE=sanity, APP_ENV=prod
 npm run test:phase3              # TEST_TYPE=phase3, APP_ENV=prod
+npm run test:phase3 -- --site AU --env stg   # stg-capable TCs only (needs data/products/stg2/{SITE}.json)
 npm run test:flagship:uat        # flagship + stg
 npm run test:flagship:postunpack # flagship + prod
 npm run test:spec -- <path>      # one or more specs
@@ -293,7 +294,7 @@ If `releaseName` is empty while `reportDb` is on, `wdio.conf.ts` throws.
 |------|--------|
 | Edit country fixtures | `data/sites-data/{SITE}.json` |
 | Site cluster / feature on/off / TC exclusions | `config/site-profile.ts` |
-| Register TC suites | `config/test-case.catalog.ts` |
+| Register TCs (test type, env) | `config/test-case.catalog.ts` |
 | Search / PF / cart behavior | `test/pages/search\|pf\|cart.page.ts` |
 | Generate Flagship SKUs | `npm run flagship:skus` (`data/flagship-data/generator`) |
 
@@ -307,7 +308,7 @@ If `releaseName` is empty while `reportDb` is on, `wdio.conf.ts` throws.
 | Multi-device session issues | `--udid` + distinct ports |
 | npm fails in PowerShell | Use `npm.cmd` |
 | Cannot find WebView elements | Still on Native? Did you call `prepareWebViewPage`? |
-| Whole TC skipped | catalog / `requiresFeatures` / `site-profile.ts` excludedTcs |
+| Whole TC skipped | catalog `testTypes`/`envs` / `requiredFeatures` / `site-profile.ts` excludedTcs |
 | `SITE=ALL` | Run with a single site code (ALL is for the work-queue runner) |
 
 ---

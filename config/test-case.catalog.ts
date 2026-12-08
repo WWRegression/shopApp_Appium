@@ -1,107 +1,108 @@
-export type TestSuite = 'sanity' | 'phase3' | 'flagship';
+import type { AppEnvironment, TestType } from './run.config';
+import type { SiteFeatureName } from './site-profile';
 
 export interface TestCaseMeta {
   tcId: string;
-  suites: TestSuite[];
+  /** Test types (TEST_TYPE) that run the TC. */
+  testTypes: TestType[];
+  /** Environments (--env) the TC runs on. */
+  envs: AppEnvironment[];
+  /** Site features required to run the TC; on a site with any of them off, the TC is reported as N/A. */
+  requiredFeatures?: SiteFeatureName[];
+  /** What the TC checks, in a few words. */
   description: string;
-  /**
-   * Feature flags required for this TC.
-   * If a site does not support a feature, the TC should be skipped.
-   */
-  requiresFeatures?: Array<
-    'tradeIn' | 'tradeUp' | 'scPlus' | 'eup' | 'sim' | 'rewards' | 'wishlist'
-  >;
 }
 
 /**
- * Canonical TC catalog for this project.
- * - suites: which TEST_TYPE runs the TC (via runOrSkip)
- * - requiresFeatures: site feature gate (DEFAULT_SITE_FEATURES + site-features.json)
+ * Every TC of the project, in run order (spec files run in this order).
+ * - A TC outside the current test type or env is neither run nor reported.
+ * - A TC excluded for the site (requiredFeatures, or excludedTcs in config/site-profile.ts) is reported as N/A.
+ * - description: "Guest:" / "Registered:" marks the login state the TC starts from.
  */
 export const testCaseCatalog: TestCaseMeta[] = [
-  // Runs first (see test/specs/regression/_call-api.spec.ts filename) — resolves a
-  // valid IM/VD/HA sku per site via API so the rest of the suite picks it up.
-  { tcId: 'CALL_API', suites: ['sanity', 'phase3'], description: 'Resolve valid IM/VD/HA sku per site via API' },
+  // First: saves a valid SKU per site to data/products/prod for the TCs after it (prod only)
+  { tcId: 'CALL_API', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Save a valid SKU per site via API' },
 
-  // Regression (sanity and/or phase3) — grouped by area; suites decides which TEST_TYPE runs it
-  { tcId: 'PROD_HOME_01', suites: ['sanity', 'phase3'], description: 'Guest onboarding / TrustArc cookie' },
-  { tcId: 'PROD_HOME_02', suites: ['sanity', 'phase3'], description: 'Registered auto-login / TrustArc cookie' },
-  { tcId: 'PROD_HOME_03', suites: ['phase3'], description: 'BNB redirection' },
-  { tcId: 'PROD_HOME_04', suites: ['phase3'], description: 'T&C folded and links' },
-  { tcId: 'PROD_SHOP_01', suites: ['sanity', 'phase3'], description: 'Shop L0>L1 to PF/PD/BC' },
-  { tcId: 'PROD_SHOP_02', suites: ['sanity', 'phase3'], description: 'Wishlist add/remove and to cart', requiresFeatures: ['wishlist'] },
-  { tcId: 'PROD_SHOP_03', suites: ['sanity', 'phase3'], description: 'Shop menus link correctly' },
-  { tcId: 'PROD_SHOP_04', suites: ['sanity', 'phase3'], description: 'Change country and auto login' },
-  { tcId: 'PROD_SHOP_05', suites: ['sanity', 'phase3'], description: 'Guest wishlist login popup', requiresFeatures: ['wishlist'] },
-  { tcId: 'PROD_SHOP_06', suites: ['phase3'], description: 'PF filter and sort' },
-  { tcId: 'PROD_OFFER_01', suites: ['sanity', 'phase3'], description: 'Offers RTB redirection' },
-  { tcId: 'PROD_OFFER_02', suites: ['phase3'], description: 'Offer category filter icons' },
-  { tcId: 'PROD_MYPAGE_01', suites: ['sanity', 'phase3'], description: 'Account profile redirection' },
-  { tcId: 'PROD_MYPAGE_02', suites: ['sanity', 'phase3'], description: 'Account dashboard menus' },
-  { tcId: 'PROD_MYPAGE_03', suites: ['sanity', 'phase3'], description: 'Account menus My Orders~Inbox' },
-  { tcId: 'PROD_MYPAGE_04', suites: ['phase3'], description: 'Recommended products under devices' },
-  { tcId: 'PROD_MYPAGE_05', suites: ['phase3'], description: 'Account sub-menus' },
-  { tcId: 'PROD_MYPAGE_06', suites: ['phase3'], description: 'Edit address reflected on checkout' },
-  { tcId: 'PROD_MYPAGE_07', suites: ['phase3'], description: 'Estore/EPP options' },
-  { tcId: 'PROD_MYPAGE_08', suites: ['phase3'], description: 'Account Search/Chat icons' },
-  { tcId: 'PROD_REWARD_01', suites: ['sanity', 'phase3'], description: 'Rewards points consistency', requiresFeatures: ['rewards'] },
-  { tcId: 'PROD_BUY_01', suites: ['sanity', 'phase3'], description: 'Add Trade-In on BC to cart', requiresFeatures: ['tradeIn'] },
-  { tcId: 'PROD_BUY_02', suites: ['sanity', 'phase3'], description: 'Add SC+ on BC to cart', requiresFeatures: ['scPlus'] },
-  { tcId: 'PROD_BUY_03', suites: ['sanity', 'phase3'], description: 'Add SIM on BC to cart', requiresFeatures: ['sim'] },
-  { tcId: 'PROD_BUY_04', suites: ['sanity', 'phase3'], description: 'Add EUP on BC to cart', requiresFeatures: ['eup'] },
-  { tcId: 'PROD_BUY_05', suites: ['sanity', 'phase3'], description: 'Add Trade-Up on PD to cart', requiresFeatures: ['tradeUp'] },
-  { tcId: 'PROD_BUY_06', suites: ['sanity', 'phase3'], description: 'Native PD shown' },
-  { tcId: 'PROD_BUY_07', suites: ['sanity', 'phase3'], description: 'AR function TV/Monitor PD' },
-  { tcId: 'PROD_BUY_08', suites: ['phase3'], description: 'Add-on page to cart' },
-  { tcId: 'PROD_BUY_09', suites: ['phase3'], description: 'Price consistency PF/BC/Cart/Checkout' },
-  { tcId: 'PROD_CART_01', suites: ['sanity', 'phase3'], description: 'Cart quantity/remove/badge' },
-  { tcId: 'PROD_CART_02', suites: ['sanity', 'phase3'], description: 'Cart Trade-In to payment', requiresFeatures: ['tradeIn'] },
-  { tcId: 'PROD_CART_03', suites: ['sanity', 'phase3'], description: 'Cart SC+ to payment', requiresFeatures: ['scPlus'] },
-  { tcId: 'PROD_CART_04', suites: ['sanity', 'phase3'], description: 'Cart EUP to payment', requiresFeatures: ['eup'] },
-  { tcId: 'PROD_CART_05', suites: ['sanity', 'phase3'], description: 'Cart Trade-Up to payment', requiresFeatures: ['tradeUp'] },
-  { tcId: 'PROD_CART_06', suites: ['phase3'], description: 'Open PD/BC from cart product name' },
-  { tcId: 'PROD_CHECKOUT_01', suites: ['sanity', 'phase3'], description: 'BC to cart to payment' },
-  { tcId: 'PROD_CHECKOUT_02', suites: ['sanity', 'phase3'], description: 'Multi products to payment' },
-  { tcId: 'PROD_CHECKOUT_03', suites: ['sanity', 'phase3'], description: 'Guest checkout to payment' },
-  { tcId: 'PROD_CHECKOUT_04', suites: ['phase3'], description: 'Checkout edit section navigation' },
-  { tcId: 'PROD_SEARCH_01', suites: ['sanity', 'phase3'], description: 'Keyword search and history' },
-  { tcId: 'PROD_SEARCH_02', suites: ['phase3'], description: 'Trending search history' },
-  { tcId: 'PROD_SEARCH_03', suites: ['phase3'], description: 'Search by SKU filter/sort' },
-  { tcId: 'PROD_SEARCH_04', suites: ['phase3'], description: 'Search by product name filter/sort' },
-  { tcId: 'PROD_SEARCH_05', suites: ['phase3'], description: 'Search by local language' },
-  { tcId: 'PROD_SEARCH_06', suites: ['phase3'], description: 'No result for blacklist words' },
-  { tcId: 'PROD_SEARCH_07', suites: ['phase3'], description: 'Search suggestions redirection' },
-  { tcId: 'PROD_SEARCH_08', suites: ['phase3'], description: 'Wishlist from search PF', requiresFeatures: ['wishlist'] },
-  { tcId: 'PROD_LOGIN_01', suites: ['sanity', 'phase3'], description: 'SSO Email on Account' },
-  { tcId: 'PROD_LOGIN_02', suites: ['sanity', 'phase3'], description: 'SSO Gmail on Account' },
-  { tcId: 'PROD_LOGIN_03', suites: ['sanity', 'phase3'], description: 'SSO Gmail on empty cart' },
-  { tcId: 'PROD_LOGIN_04', suites: ['sanity', 'phase3'], description: 'Logout/login on Account' },
-  { tcId: 'PROD_LOGIN_05', suites: ['sanity', 'phase3'], description: 'Auto login Continue to checkout' },
-  { tcId: 'PROD_LOGIN_06', suites: ['sanity', 'phase3'], description: 'Auto login Login CTA on cart' },
-  { tcId: 'PROD_LOGIN_07', suites: ['sanity', 'phase3'], description: 'Auto login Login CTA on checkout' },
-  { tcId: 'PROD_LOGIN_08', suites: ['sanity', 'phase3'], description: 'Logout after SSO delete' },
-  { tcId: 'PROD_BACKWARD_01', suites: ['sanity', 'phase3'], description: 'PF to payment then back' },
-  { tcId: 'PROD_BACKWARD_02', suites: ['phase3'], description: 'Wishlist to payment then back' },
-  { tcId: 'PROD_BACKWARD_03', suites: ['phase3'], description: 'Back navigation multi entry points' },
-  // Last among regression: clears app data and leaves the debug/backend setup off
-  { tcId: 'PROD_HOME_05', suites: ['phase3'], description: 'Guest country change' },
+  // Regression, grouped by area
+  { tcId: 'PROD_HOME_01', testTypes: ['phase3', 'sanity'], envs: ['prod', 'stg'], description: 'Guest: initial setup, TrustArc cookie' },
+  { tcId: 'PROD_HOME_02', testTypes: ['phase3', 'sanity'], envs: ['prod', 'stg'], description: 'Registered: initial setup, auto login, TrustArc cookie' },
+  { tcId: 'PROD_HOME_03', testTypes: ['phase3'], envs: ['prod', 'stg'], description: 'BNB tabs, header Chat/Search' },
+  { tcId: 'PROD_HOME_04', testTypes: ['phase3'], envs: ['prod'], description: 'T&C folded, links' },
+  { tcId: 'PROD_SHOP_01', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Shop L0/L1 to PF, BC/PD name' },
+  { tcId: 'PROD_SHOP_02', testTypes: ['phase3', 'sanity'], envs: ['prod'], requiredFeatures: ['wishlist'], description: 'Wishlist add/remove, move to Cart' },
+  { tcId: 'PROD_SHOP_03', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Shop menus links' },
+  { tcId: 'PROD_SHOP_04', testTypes: ['phase3', 'sanity'], envs: ['prod', 'stg'], description: 'Change country, stay logged in' },
+  { tcId: 'PROD_SHOP_05', testTypes: ['phase3', 'sanity'], envs: ['prod'], requiredFeatures: ['wishlist'], description: 'Guest: Wishlist icon login popup' },
+  { tcId: 'PROD_SHOP_06', testTypes: ['phase3'], envs: ['prod'], description: 'PF filter and sort' },
+  { tcId: 'PROD_OFFER_01', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Offers RTB links' },
+  { tcId: 'PROD_OFFER_02', testTypes: ['phase3'], envs: ['prod'], description: 'Offers category tabs' },
+  { tcId: 'PROD_MYPAGE_01', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Account profile link' },
+  { tcId: 'PROD_MYPAGE_02', testTypes: ['phase3', 'sanity'], envs: ['prod', 'stg'], description: 'Account Dashboard menus' },
+  { tcId: 'PROD_MYPAGE_03', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Account menus (My Orders~Inbox)' },
+  { tcId: 'PROD_MYPAGE_04', testTypes: ['phase3'], envs: ['prod'], description: 'Account recommended product to BC/PD' },
+  { tcId: 'PROD_MYPAGE_05', testTypes: ['phase3'], envs: ['prod'], description: 'Account sub-menus (Support~Logout)' },
+  { tcId: 'PROD_MYPAGE_06', testTypes: ['phase3'], envs: ['prod'], description: 'Account address edit on Checkout' },
+  { tcId: 'PROD_MYPAGE_07', testTypes: ['phase3'], envs: ['prod'], description: 'Account Estore/EPP options' },
+  { tcId: 'PROD_MYPAGE_08', testTypes: ['phase3'], envs: ['prod'], description: 'Account header Search/Chat' },
+  { tcId: 'PROD_REWARD_01', testTypes: ['phase3', 'sanity'], envs: ['prod'], requiredFeatures: ['rewards'], description: 'Rewards points match' },
+  { tcId: 'PROD_BUY_01', testTypes: ['phase3', 'sanity'], envs: ['prod'], requiredFeatures: ['tradeIn'], description: 'BC Trade-In to Cart' },
+  { tcId: 'PROD_BUY_02', testTypes: ['phase3', 'sanity'], envs: ['prod'], requiredFeatures: ['scPlus'], description: 'BC SC+ to Cart' },
+  { tcId: 'PROD_BUY_03', testTypes: ['phase3', 'sanity'], envs: ['prod'], requiredFeatures: ['sim'], description: 'BC SIM to Cart' },
+  { tcId: 'PROD_BUY_04', testTypes: ['phase3', 'sanity'], envs: ['prod'], requiredFeatures: ['eup'], description: 'BC EUP to Cart' },
+  { tcId: 'PROD_BUY_05', testTypes: ['phase3', 'sanity'], envs: ['prod'], requiredFeatures: ['tradeUp'], description: 'PD Trade-Up to Cart' },
+  { tcId: 'PROD_BUY_06', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Native PD for VD' },
+  { tcId: 'PROD_BUY_07', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'AR on TV/Monitor PD' },
+  { tcId: 'PROD_BUY_08', testTypes: ['phase3'], envs: ['prod'], description: 'Add-on page to Cart' },
+  { tcId: 'PROD_BUY_09', testTypes: ['phase3'], envs: ['prod'], description: 'Price match PF/BC/Cart/Checkout' },
+  { tcId: 'PROD_CART_01', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Cart quantity, remove, icon count' },
+  { tcId: 'PROD_CART_02', testTypes: ['phase3', 'sanity'], envs: ['prod'], requiredFeatures: ['tradeIn'], description: 'Cart Trade-In to payment' },
+  { tcId: 'PROD_CART_03', testTypes: ['phase3', 'sanity'], envs: ['prod'], requiredFeatures: ['scPlus'], description: 'Cart SC+ to payment' },
+  { tcId: 'PROD_CART_04', testTypes: ['phase3', 'sanity'], envs: ['prod'], requiredFeatures: ['eup'], description: 'Cart EUP to payment' },
+  { tcId: 'PROD_CART_05', testTypes: ['phase3', 'sanity'], envs: ['prod'], requiredFeatures: ['tradeUp'], description: 'Cart Trade-Up to payment' },
+  { tcId: 'PROD_CART_06', testTypes: ['phase3'], envs: ['prod'], description: 'Cart product name to BC/PD' },
+  { tcId: 'PROD_CHECKOUT_01', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'BC to Checkout order summary' },
+  { tcId: 'PROD_CHECKOUT_02', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'IM/VD/HA to payment' },
+  { tcId: 'PROD_CHECKOUT_03', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Guest: BC to payment' },
+  { tcId: 'PROD_CHECKOUT_04', testTypes: ['phase3'], envs: ['prod'], description: 'Checkout Edit buttons' },
+  { tcId: 'PROD_SEARCH_01', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Keyword search, history' },
+  { tcId: 'PROD_SEARCH_02', testTypes: ['phase3'], envs: ['prod'], description: 'Trending search, history' },
+  { tcId: 'PROD_SEARCH_03', testTypes: ['phase3'], envs: ['prod'], description: 'SKU search, filter/sort' },
+  { tcId: 'PROD_SEARCH_04', testTypes: ['phase3'], envs: ['prod'], description: 'Product name search, filter/sort' },
+  { tcId: 'PROD_SEARCH_05', testTypes: ['phase3'], envs: ['prod'], description: 'Local language search, filter/sort' },
+  { tcId: 'PROD_SEARCH_06', testTypes: ['phase3'], envs: ['prod'], description: 'Blacklist words, no result' },
+  { tcId: 'PROD_SEARCH_07', testTypes: ['phase3'], envs: ['prod'], description: 'Suggested search to PF' },
+  { tcId: 'PROD_SEARCH_08', testTypes: ['phase3'], envs: ['prod'], requiredFeatures: ['wishlist'], description: 'Search PF Wishlist add/remove' },
+  { tcId: 'PROD_LOGIN_01', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Guest: SSO Email on Account' },
+  { tcId: 'PROD_LOGIN_02', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Guest: SSO Gmail on Account' },
+  { tcId: 'PROD_LOGIN_03', testTypes: ['phase3', 'sanity'], envs: ['prod', 'stg'], description: 'Guest: SSO Gmail on empty Cart' },
+  { tcId: 'PROD_LOGIN_04', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Registered: logout/login on Account' },
+  { tcId: 'PROD_LOGIN_05', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Guest: auto login, Continue to checkout' },
+  { tcId: 'PROD_LOGIN_06', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Guest: auto login, Cart Login' },
+  { tcId: 'PROD_LOGIN_07', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Guest: auto login, Checkout Login' },
+  { tcId: 'PROD_LOGIN_08', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'Registered: logout after SSO delete' },
+  { tcId: 'PROD_BACKWARD_01', testTypes: ['phase3', 'sanity'], envs: ['prod'], description: 'PF to payment and back' },
+  { tcId: 'PROD_BACKWARD_02', testTypes: ['phase3'], envs: ['prod'], description: 'Wishlist to payment and back' },
+  { tcId: 'PROD_BACKWARD_03', testTypes: ['phase3'], envs: ['prod'], description: 'Back from Chat, KV, search' },
+  // Last: clears app data and leaves the debug/backend setup off
+  { tcId: 'PROD_HOME_05', testTypes: ['phase3'], envs: ['prod'], description: 'Guest: change country' },
 
-  // Flagship
-  { tcId: 'UAT_APP_01', suites: ['flagship'], description: 'PF card redirection / product setup' },
-  { tcId: 'UAT_APP_02', suites: ['flagship'], description: 'Product added to cart' },
-  { tcId: 'UAT_APP_03', suites: ['flagship'], description: 'Trade-In validation on BC', requiresFeatures: ['tradeIn'] },
-  { tcId: 'UAT_APP_04', suites: ['flagship'], description: 'Trade-In added to cart', requiresFeatures: ['tradeIn'] },
-  { tcId: 'UAT_APP_05', suites: ['flagship'], description: 'SC+ validation on BC', requiresFeatures: ['scPlus'] },
-  { tcId: 'UAT_APP_06', suites: ['flagship'], description: 'SC+ added to cart', requiresFeatures: ['scPlus'] },
-  { tcId: 'UAT_BS_07', suites: ['flagship'], description: 'SIM validation on BC', requiresFeatures: ['sim'] },
-  { tcId: 'UAT_APP_08', suites: ['flagship'], description: 'SIM added to cart', requiresFeatures: ['sim'] },
-  { tcId: 'UAT_APP_09', suites: ['flagship'], description: 'EUP validation on BC', requiresFeatures: ['eup'] },
-  { tcId: 'UAT_APP_10', suites: ['flagship'], description: 'EUP added to cart', requiresFeatures: ['eup'] },
-  { tcId: 'UAT_APP_11', suites: ['flagship'], description: 'Category chip Flagship SKUs' },
+  // Flagship: UAT runs on stg, PostUnpack on prod
+  { tcId: 'UAT_APP_01', testTypes: ['flagship'], envs: ['prod', 'stg'], description: 'PF card to BC/PD' },
+  { tcId: 'UAT_APP_02', testTypes: ['flagship'], envs: ['prod', 'stg'], description: 'BC product to Cart' },
+  { tcId: 'UAT_APP_03', testTypes: ['flagship'], envs: ['prod', 'stg'], requiredFeatures: ['tradeIn'], description: 'BC Trade-In' },
+  { tcId: 'UAT_APP_04', testTypes: ['flagship'], envs: ['prod', 'stg'], requiredFeatures: ['tradeIn'], description: 'Trade-In to Cart' },
+  { tcId: 'UAT_APP_05', testTypes: ['flagship'], envs: ['prod', 'stg'], requiredFeatures: ['scPlus'], description: 'BC SC+' },
+  { tcId: 'UAT_APP_06', testTypes: ['flagship'], envs: ['prod', 'stg'], requiredFeatures: ['scPlus'], description: 'SC+ to Cart' },
+  { tcId: 'UAT_APP_07', testTypes: ['flagship'], envs: ['prod', 'stg'], requiredFeatures: ['sim'], description: 'BC SIM' },
+  { tcId: 'UAT_APP_08', testTypes: ['flagship'], envs: ['prod', 'stg'], requiredFeatures: ['sim'], description: 'SIM to Cart' },
+  { tcId: 'UAT_APP_09', testTypes: ['flagship'], envs: ['prod', 'stg'], requiredFeatures: ['eup'], description: 'BC EUP' },
+  { tcId: 'UAT_APP_10', testTypes: ['flagship'], envs: ['prod', 'stg'], requiredFeatures: ['eup'], description: 'EUP to Cart' },
+  { tcId: 'UAT_APP_11', testTypes: ['flagship'], envs: ['prod', 'stg'], description: 'PF category chip' },
 ];
 
-export function listTestCasesForSuite(suite: TestSuite): TestCaseMeta[] {
-  return testCaseCatalog.filter((tc) => tc.suites.includes(suite));
+/** TCs of the test type that run on the env, in catalog order. */
+export function listTestCasesForTestType(testType: TestType, env: AppEnvironment): TestCaseMeta[] {
+  return testCaseCatalog.filter((tc) => tc.testTypes.includes(testType) && tc.envs.includes(env));
 }
 
 export function getTestCaseMeta(tcId: string): TestCaseMeta {

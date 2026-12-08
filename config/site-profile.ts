@@ -68,7 +68,7 @@ export interface SiteProfile {
   searchApiPath?: string;
   /** Only the flags that differ from DEFAULT_PROFILE.features. */
   features?: SiteFeatures;
-  /** TCs not applicable to the site (reported as N/A). Feature-gated TCs are covered by features + requiresFeatures. */
+  /** TCs not applicable to the site (reported as N/A). Feature-gated TCs are covered by features here + requiredFeatures in the TC catalog. */
   excludedTcs?: string[];
 }
 

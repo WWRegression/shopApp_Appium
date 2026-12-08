@@ -12,7 +12,7 @@
 1. [사전 준비](#사전-준비) → 기기·Node·APK 확인  
 2. [Quick start](#quick-start) → 한 번 실행해 보기  
 3. [프로젝트 구조](#프로젝트-구조) → 어디를 고치면 되는지  
-4. [실행 설정](#실행-설정) → `--site`, suite, 포트  
+4. [실행 설정](#실행-설정) → `--site`, test type, 포트  
 5. [테스트 작성 가이드](#테스트-작성-가이드) → Spec / Page / Locator / Site 데이터  
 
 ---
@@ -72,11 +72,11 @@ npm.cmd run test:sanity -- --site AU
 
 ```text
 config/
-  run.config.ts           # site / suite / env / release / udid / 포트 (CLI > env > defaults)
+  run.config.ts           # site / test type / env / release / udid / 포트 (CLI > env > defaults)
   site-profile.ts         # 사이트 특성 데이터(표만): cluster/region, APK, feature, searchApiPath, N/A TC
   site.ts                 # Site 타입, profile 조회(getSiteProfile/listSites), site-profile + sites-data + 제품 → loadSite / getSiteData
   products.ts             # data/products 읽기·쓰기 (prod/stg2/flagship, 서비스별 SKU, canBuy, CALL_API 저장)
-  test-case.catalog.ts    # TC ID ↔ suite(sanity/phase3/flagship) · required features
+  test-case.catalog.ts    # TC ID ↔ testTypes(sanity/phase3/flagship) · envs(prod/stg) · required features
 
 data/
   sites-data/{SITE}.json  # 국가별 픽스처 (고객/배송/product/search …)
@@ -148,7 +148,7 @@ Cluster/region, feature on/off, searchApiPath, TC 제외(N/A): `config/site-prof
 |------|-----------|------|
 | 사이트 | `--site` / `SITE` | `AU`, `DE`, `US`, … |
 | 스위트 | npm script → `TEST_TYPE` | `sanity` / `phase3` / `flagship` |
-| 환경 | `--env` / `APP_ENV` | `stg` (Flagship UAT) / `prod` |
+| 환경 | `--env` / `APP_ENV` | `stg` / `prod` — 카탈로그 `envs`에 해당 env가 있는 TC만 실행 |
 | 릴리즈 | `--release` / `RELEASE_NAME` | DB 업로드 시 필수에 가깝게 사용 |
 | 결과 DB | `--report-db` / `REPORT_DB` | `true`면 afterTest에서 업로드 |
 | 기기 | `--udid` / `UDID` | 여러 대 연결 시 **필수** |
@@ -159,6 +159,7 @@ Cluster/region, feature on/off, searchApiPath, TC 제외(N/A): `config/site-prof
 ```bash
 npm run test:sanity              # TEST_TYPE=sanity, APP_ENV=prod
 npm run test:phase3              # TEST_TYPE=phase3, APP_ENV=prod
+npm run test:phase3 -- --site AU --env stg   # stg 가능 TC만 (data/products/stg2/{SITE}.json 필요)
 npm run test:flagship:uat        # flagship + stg
 npm run test:flagship:postunpack # flagship + prod
 npm run test:spec -- <path>      # 특정 spec만
@@ -293,7 +294,7 @@ npm run test:sanity -- --site DE --release R26 --report-db
 |------|------|
 | 국가 픽스처 수정 | `data/sites-data/{SITE}.json` |
 | 사이트 cluster / feature on/off / TC 제외 | `config/site-profile.ts` |
-| TC suite 등록 | `config/test-case.catalog.ts` |
+| TC 등록 (test type, env) | `config/test-case.catalog.ts` |
 | 검색/PF/카트 동작 | `test/pages/search|pf|cart.page.ts` |
 | Flagship SKU 생성 | `npm run flagship:skus` (`data/flagship-data/generator`) |
 
@@ -307,7 +308,7 @@ npm run test:sanity -- --site DE --release R26 --report-db
 | 여러 기기인데 session 꼬임 | `--udid` + 포트 분리 |
 | PowerShell에서 npm 실패 | `npm.cmd` 사용 |
 | WebView 요소를 못 찾음 | Native에 있는지, `prepareWebViewPage` 했는지 |
-| TC가 통째로 skip | catalog / `requiresFeatures` / `site-profile.ts` excludedTcs |
+| TC가 통째로 skip | catalog `testTypes`·`envs` / `requiredFeatures` / `site-profile.ts` excludedTcs |
 | SITE=ALL | 단일 사이트 코드로 실행 (ALL은 work-queue용) |
 
 ---

@@ -37,7 +37,7 @@ console.log(
 
 export const config: WebdriverIO.Config = {
   runner: 'local',
-  specs: getSpecsForTestType(runConfig.testType),
+  specs: getSpecsForTestType(runConfig.testType, runConfig.environment),
   maxInstances: 1,
   port: runConfig.appiumPort,
   capabilities: [

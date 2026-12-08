@@ -1,19 +1,11 @@
-import { getRunConfig } from '../../config/run.config';
 import { getSiteData, loadSite, LoadedSite } from '../../config/site';
 import { setCurrentTc, takeRecordedFailures } from './report.helper';
-import {
-  TestCaseMeta,
-  TestSuite,
-  getTestCaseMeta,
-  listTestCasesForSuite,
-} from '../../config/test-case.catalog';
+import { getRunConfig, type TestType } from '../../config/run.config';
+import { TestCaseMeta, getTestCaseMeta, listTestCasesForTestType } from '../../config/test-case.catalog';
+import { currentEnvironment, currentTestType } from './env.helper';
 
 export function currentSiteCode(): string {
   return getRunConfig().siteCode;
-}
-
-export function currentSuite(): TestSuite {
-  return getRunConfig().testType;
 }
 
 export function shouldRunTestCase(site: LoadedSite, meta: TestCaseMeta): boolean {
@@ -21,8 +13,8 @@ export function shouldRunTestCase(site: LoadedSite, meta: TestCaseMeta): boolean
     return false;
   }
 
-  if (meta.requiresFeatures) {
-    for (const feature of meta.requiresFeatures) {
+  if (meta.requiredFeatures) {
+    for (const feature of meta.requiredFeatures) {
       if (site.features[feature] === false) {
         return false;
       }
@@ -43,8 +35,8 @@ export async function runOrSkip(
 ): Promise<void> {
   const meta = getTestCaseMeta(tcId);
 
-  // Not in this suite: skipped without a DB row
-  if (!meta.suites.includes(currentSuite())) {
+  // Not in this test type or env: skipped without a DB row
+  if (!meta.testTypes.includes(currentTestType()) || !meta.envs.includes(currentEnvironment())) {
     setCurrentTc(tcId, false);
     this.skip();
   }
@@ -74,9 +66,9 @@ export async function runOrSkip(
 }
 
 export function getRunnableTestCases(
-  suite: TestSuite = currentSuite(),
+  testType: TestType = currentTestType(),
   siteCode: string = currentSiteCode()
 ): TestCaseMeta[] {
   const site = loadSite(siteCode);
-  return listTestCasesForSuite(suite).filter((meta) => shouldRunTestCase(site, meta));
+  return listTestCasesForTestType(testType, currentEnvironment()).filter((meta) => shouldRunTestCase(site, meta));
 }
