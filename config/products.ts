@@ -204,6 +204,9 @@ export function writeProdProductEntry(siteCode: string, type: ProductType, produ
 // flagship
 // ═══════════════════════════════════════════════════════════════
 
+/** Colors sold only online (lowercase); these SKUs use the "(Samsung.com only)" PF card. Update before each flagship launch. */
+export const FLAGSHIP_ONLINE_EXCLUSIVE_COLORS = ['green shadow', 'pistachio', 'pink gold', 'silver shadow'];
+
 /** Phone row in data/products/flagship/{SITE}.json. */
 export type FlagshipPhoneProduct = {
   sku: string;

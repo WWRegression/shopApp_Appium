@@ -121,8 +121,8 @@ export class PfPage extends BasePage {
     for (let attempt = 0; attempt < maxScrolls; attempt += 1) {
       for (const card of await this.pflocator.productGrid) {
         const { desc, name } = await this.readPfCard(card);
-        // Exclude keywords are checked on the product name: the UK desc holds SKU / rating / price instead
-        const text = query.mode === 'first' && query.exclude ? name : desc;
+        // Exclude keywords and exact names are checked on the product name: the UK / AU desc holds SKU / rating / price instead
+        const text = query.mode === 'exact' || query.mode === 'watch' || (query.mode === 'first' && query.exclude) ? name : desc;
         if (!this.matchPfCard(text, query)) {
           continue;
         }
@@ -255,13 +255,10 @@ export class PfPage extends BasePage {
       }
 
       case 'exact': {
-        const product = normalizeText(query.product);
-        if (!query.exclusiveOnly) {
-          return isExactTokenMatch(text, product);
-        }
+        // Online-exclusive SKUs take the card with the online phrase, other SKUs the card without it
         const exclusiveText = normalizeText(this.getOnlineExclusiveText(currentSiteCode()));
-        if (!exclusiveText || !text.includes(exclusiveText)) return false;
-        return isExactTokenMatch(stripMarkerText(text, exclusiveText), product);
+        if (text.includes(exclusiveText) !== Boolean(query.exclusiveOnly)) return false;
+        return isExactTokenMatch(stripMarkerText(text, exclusiveText), normalizeText(query.product));
       }
     }
   }

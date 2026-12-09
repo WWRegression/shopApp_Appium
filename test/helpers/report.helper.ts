@@ -97,10 +97,18 @@ function resolveStatus(result: { passed: boolean; skipped?: boolean; error?: Err
   return { status: 'Fail', reason };
 }
 
+const lastResults = new Map<string, { passed: boolean; error: string }>();
+
+/** Last result of the TC in this run; FS cart TCs read the BC TC result through it. */
+export function getLastResult(tcId: string): { passed: boolean; error: string } | undefined {
+  return lastResults.get(tcId);
+}
+
 /** Uploads the finished TC's result to the report DB (afterTest). Does nothing when reportDb is off. */
 export async function reportTestResult(result: { passed: boolean; skipped?: boolean; error?: Error }): Promise<void> {
   const tc = currentTc;
   currentTc = undefined;
+  if (tc) lastResults.set(tc.tcId, { passed: result.passed, error: result.error?.message ?? '' });
   const { status, reason } = resolveStatus(result);
   skippedSteps.splice(0);
 

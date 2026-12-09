@@ -63,6 +63,26 @@ export async function closeReportDb(): Promise<void> {
   }
 }
 
+/** Flagship SKUs set as N/A for the site (ShopApp_FSProdInfoNA). Errors are logged and give an empty set. */
+export async function fetchNaSkus(site: string): Promise<Set<string>> {
+  try {
+    const pool = await getPool();
+    const result = await pool
+      .request()
+      .input('site', sql.NVarChar, site)
+      .query(`
+        OPEN SYMMETRIC KEY eurekaKey DECRYPTION BY CERTIFICATE eureka;
+        SELECT CONVERT(nvarchar, DecryptByKey(SKU)) AS SKU FROM ShopApp_FSProdInfoNA WHERE Site = @site;
+      `);
+    const skus = new Set(result.recordset.map((row) => String(row.SKU ?? '').replace(/\s+/g, '')));
+    console.log(`[db] [${site}] N/A SKUs: ${[...skus].join(', ') || '-'}`);
+    return skus;
+  } catch (error) {
+    console.warn(`[db] fetchNaSkus: ${error instanceof Error ? error.message : error}`);
+    return new Set();
+  }
+}
+
 /** Writes one TC result row via procInsertShopAppResult. Errors are logged, never thrown. */
 export async function insertShopAppResult(row: ShopAppResultRow): Promise<boolean> {
   const { site } = row;

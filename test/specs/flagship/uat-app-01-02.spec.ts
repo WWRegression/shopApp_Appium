@@ -1,17 +1,17 @@
 import { getRunConfig } from '../../../config/run.config';
-import { runOrSkip } from '../../helpers/tc-filter.helper';
-import { toShopCategory } from '../../helpers/flagship-sku.helper';
 import { loadFlagshipProducts } from '../../../config/products';
-import { getCurrentWebViewPage } from '../../helpers/context.helper';
+import { runOrSkip } from '../../helpers/tc-filter.helper';
+import { toShopCategory, toPfCardQuery, checkPrecondition, checkOutOfStock, isNotApplicable } from '../../helpers/flagship.helper';
 import { ShopPage } from '../../pages/shop.page';
 import { PfPage } from '../../pages/pf.page';
-import { BcPage, type BcProductInfo } from '../../pages/bc.page';
-import { PdPage } from '../../pages/pd.page';
+import { BcPage } from '../../pages/bc.page';
 import { CartPage } from '../../pages/cart.page';
 import { SplashPage } from '../../pages/splash.page';
 
+/** UAT_APP_01: PF card to BC with the SKU options / UAT_APP_02: the same SKU and options in the cart. 02 runs only after 01 passed for the same SKU. */
 describe('UAT_APP_01 / UAT_APP_02', () => {
-  const products = loadFlagshipProducts(getRunConfig().siteCode);
+  const siteCode = getRunConfig().siteCode;
+  const products = loadFlagshipProducts(siteCode);
 
   if (products.length === 0) {
     it('no flagship SKUs for this site', function () {
@@ -21,68 +21,40 @@ describe('UAT_APP_01 / UAT_APP_02', () => {
   }
 
   for (const product of products) {
-    let app01Passed = false;
-    // APP_02 checks the cart against the values APP_01 confirmed in the BC summary
-    let productInfo: BcProductInfo | undefined;
+    describe(product.sku, () => {
+      it(`UAT_APP_01 [${product.sku}]`, async function () {
+        if (await isNotApplicable('UAT_APP_01', product, siteCode)) this.skip();
+        await runOrSkip.call(this, 'UAT_APP_01', async () => {
+          await new CartPage().clearCart();
+          await new ShopPage().openCategory(toShopCategory(product));
 
-    it(`UAT_APP_01 [${product.sku}]`, async function () {
-      app01Passed = false;
-      await runOrSkip.call(this, 'UAT_APP_01', async () => {
-        const cartPage = new CartPage();
-        const shopPage = new ShopPage();
-        const pfPage = new PfPage();
-        await cartPage.clearCart();
-        await shopPage.openCategory(toShopCategory(product));
-        await pfPage.selectPfCard({ mode: 'exact', product: product.name, exclusiveOnly: false });
-        console.log('UAT_APP_01 =============> Start');
-        const page = (await getCurrentWebViewPage({ waitMs: 10000 })).page;
-        console.log('UAT_APP_01 =============> page: ', page);
-
-        if (page === 'bc') {
+          await new PfPage().selectPfCard(toPfCardQuery(product));
           const bcPage = new BcPage();
           await bcPage.prepareBcPage();
           await bcPage.selectOptions(product);
-          productInfo = await bcPage.verifyOptions(product);
-        } else if (page === 'pd') {
-          const pdPage = new PdPage();
-          await pdPage.preparePdPage();
-          await pdPage.selectOptions(product);
-          // await pdPage.verifyOptions(product);
-        } else {
-          throw new Error(`UAT_APP_01: expected BC or PD, got page=${page} sku=${product.sku}`);
-        }
-
-        app01Passed = true;
-      });
-    });
-
-    it(`UAT_APP_02 [${product.sku}]`, async function () {
-      await runOrSkip.call(this, 'UAT_APP_02', async () => {
-        if (!app01Passed) {
-          this.skip();
-        }
-
-        const bcPage = new BcPage();
-        const splashPage = new SplashPage();
-        const cartPage = new CartPage();
-        const { page } = await getCurrentWebViewPage({ waitMs: 10000 });
-        console.log('UAT_APP_02 =============> Start page: ', page);
-
-        if (page === 'bc') {
-          await bcPage.galaxyClub.selectNoForService();
+          await bcPage.verifyOptions(product);
           await bcPage.tradeIn.selectNoForService();
           await bcPage.scPlus.selectNoForService();
-          await bcPage.clickAddToCart();
-        } else if (page === 'pd') {
-          throw new Error(`UAT_APP_02: PD add-to-cart not implemented yet sku=${product.sku}`);
-        } else {
-          throw new Error(`UAT_APP_02: expected BC/PD after APP_01, got page=${page} sku=${product.sku}`);
-        }
+          await bcPage.galaxyClub.selectNoForService();
+        });
+      });
 
-        await splashPage.clickSplashContinue();
-        await cartPage.prepareCartPage();
-        await cartPage.verifySku(productInfo!.summary.sku);
-        await cartPage.verifyOptions(productInfo!.summary.sku, productInfo!.selected);
+      it(`UAT_APP_02 [${product.sku}]`, async function () {
+        if (await isNotApplicable('UAT_APP_02', product, siteCode)) this.skip();
+        await runOrSkip.call(this, 'UAT_APP_02', async (site) => {
+          await checkPrecondition('UAT_APP_01');
+          await checkOutOfStock(site, product.sku);
+
+          // The cart is checked against what the BC summary shows, as UAT_APP_01 left it
+          const bcPage = new BcPage();
+          const cartPage = new CartPage();
+          const { summary, selected } = await bcPage.verifyOptions(product);
+          await bcPage.clickAddToCart();
+          await new SplashPage().clickSplashContinue();
+          await cartPage.prepareCartPage();
+          await cartPage.verifySku(summary.sku);
+          await cartPage.verifyOptions(summary.sku, selected);
+        });
       });
     });
   }
