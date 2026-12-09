@@ -1,7 +1,7 @@
 # Appium Samsung Automation
 
 Android automation framework for the Samsung Shop app.  
-Built with **Appium 2 + WebdriverIO 9 + TypeScript + Mocha**. Runs Sanity / Phase3 / Flagship scenarios per site (country).
+Built with **Appium 2 + WebdriverIO 9 + TypeScript + Mocha**. Runs Sanity / Phase3 / Hotfix / WebRT / Flagship scenarios per site (country).
 
 > Korean version: [README.md](./README.md)
 
@@ -12,7 +12,7 @@ Built with **Appium 2 + WebdriverIO 9 + TypeScript + Mocha**. Runs Sanity / Phas
 1. [Prerequisites](#prerequisites) — device, Node, APK  
 2. [Quick start](#quick-start) — run once  
 3. [Project layout](#project-layout) — where to change what  
-4. [Run configuration](#run-configuration) — `--site`, test type, ports  
+4. [Run configuration](#run-configuration) — `--site`, test type (`--test-type`), ports  
 5. [Writing tests](#writing-tests) — Spec / Page / Locator / site data  
 
 ---
@@ -72,11 +72,11 @@ npm.cmd run test:sanity -- --site AU
 
 ```text
 config/
-  run.config.ts           # site / test type / env / release / udid / ports (CLI > env > defaults)
+  run.config.ts           # TEST_TYPES (test types) · site / test type / env / release / udid / ports (CLI > env > defaults)
   site-profile.ts         # Site trait data (tables only): cluster/region, APK, features, searchApiPath, N/A TCs
   site.ts                 # Site types, profile lookups (getSiteProfile/listSites), site-profile + sites-data + products → loadSite / getSiteData
   products.ts             # data/products read/write (prod/stg2/flagship, SKU per service, canBuy, CALL_API save)
-  test-case.catalog.ts    # TC ID ↔ testTypes (sanity/phase3/flagship) · envs (prod/stg) · required features
+  test-case.catalog.ts    # commonTcs · flagshipTcs: envs (prod/stg) · sanity · required features
 
 data/
   sites-data/{SITE}.json  # Per-country fixtures (customer / shipping / product / search …)
@@ -90,7 +90,7 @@ test/
   services/               # Trade-In / SC+ / SIM / EUP / Trade-Up domain logic
   specs/
     regression/           # Sanity + Phase3 (PROD_*)
-    flagship/             # Flagship UAT / PostUnpack
+    flagship/             # FlagshipUAT / FlagshipPost
     sample/               # Samples & debug
 
 wdio.conf.ts              # WDIO entry (capabilities, Appium service, hooks)
@@ -147,21 +147,39 @@ Priority: **CLI > environment variables > `config/run.config.ts` defaults**
 | Item | CLI / env | Description |
 |------|-----------|-------------|
 | Site | `--site` / `SITE` | `AU`, `DE`, `US`, … |
-| Suite | npm script → `TEST_TYPE` | `sanity` / `phase3` / `flagship` |
-| Environment | `--env` / `APP_ENV` | `stg` / `prod` — runs only TCs whose catalog `envs` include it |
+| Test type | `--test-type` / `TEST_TYPE` (set by the npm script) | See the test types table below |
+| Environment | `--env` / `APP_ENV` | `stg` / `prod` — defaults to the test type's env; runs only TCs whose catalog `envs` include it |
+| TCs | `--tc` / `TC` | `PROD_CART_02,PROD_CHECKOUT_01` — only these TCs of the test type |
+| Plan only | `--dry-run` | Prints the TCs to run and the N/A ones (with reason), then exits (no device needed) |
 | Release | `--release` / `RELEASE_NAME` | Used when uploading results to DB |
 | Results DB | `--report-db` / `REPORT_DB` | Upload in `afterTest` when true |
 | Device | `--udid` / `UDID` | **Required** when multiple devices are connected |
 | Ports | `--appium-port` / `--system-port` / `--chromedriver-port` | Use different values per device when parallel |
 
+### Test types (`TEST_TYPES` in `config/run.config.ts`)
+
+A test type is an operation; its name is uploaded as is as the report DB testType (it must match the name registered in `ShopApp_releasemgt`).
+
+| Operation | npm script | `--test-type` | TCs | env |
+|-----------|-----------|---------------|-----|-----|
+| App Regression · Sanity | `test:sanity` | `Sanity` | Common TCs with `sanity: true` | prod |
+| App Regression · Phase3 | `test:phase3` | `Phase3` | All common TCs | prod |
+| App Hotfix | `test:hotfix` | `Hotfix` | All common TCs | prod |
+| Web Regression | `test:webrt` | `WebRT` | Common TCs that run on stg | stg |
+| Flagship UAT | `test:flagshipUAT` | `FlagshipUAT` | Flagship TCs | stg |
+| Flagship PostUnpack | `test:flagshipPost` | `FlagshipPost` | Flagship TCs | prod |
+
+A new test type is one more line in `TEST_TYPES`. Pass `--env` only to run on an env other than the default. Test types on stg need `data/products/stg2/{SITE}.json`.
+
 ### npm scripts
 
 ```bash
-npm run test:sanity              # TEST_TYPE=sanity, APP_ENV=prod
-npm run test:phase3              # TEST_TYPE=phase3, APP_ENV=prod
-npm run test:phase3 -- --site AU --env stg   # stg-capable TCs only (needs data/products/stg2/{SITE}.json)
-npm run test:flagship:uat        # flagship + stg
-npm run test:flagship:postunpack # flagship + prod
+npm run test:sanity              # Sanity
+npm run test:phase3              # Phase3
+npm run test:hotfix              # Hotfix
+npm run test:webrt               # WebRT (stg)
+npm run test:flagshipUAT         # FlagshipUAT (stg)
+npm run test:flagshipPost        # FlagshipPost (prod)
 npm run test:spec -- <path>      # one or more specs
 npm run build                    # tsc --noEmit
 ```
@@ -173,7 +191,13 @@ npm run build                    # tsc --noEmit
 npm run test:sanity -- --site AU
 
 # Flagship UAT
-npm run test:flagship:uat -- --site DE --release 30RC1_SENH
+npm run test:flagshipUAT -- --site DE --release 30RC1_SENH
+
+# Hotfix — selected TCs
+npm run test:hotfix -- --site AU --tc PROD_CART_02,PROD_CHECKOUT_01
+
+# Check the test plan only
+npm run test:phase3 -- --site AU --dry-run
 
 # Single TC file
 npm run test:spec -- test/specs/regression/buy/prod-buy-01.spec.ts --site UK
@@ -190,10 +214,10 @@ One WDIO process = **one** device (`maxInstances: 1`). Parallelism = multiple pr
 
 ### How specs are selected
 
-- `testType=sanity|phase3` → only TCs listed in `test-case.catalog.ts`, in catalog order  
+- Common-TC test types → the `commonTcs` in `test-case.catalog.ts` that match the test type, env and `--tc`, in list order  
 - File naming: `PROD_HOME_01` → `prod-home-01.spec.ts`  
-- `flagship` → `test/specs/flagship/**/*.ts`  
-- Inside a spec, `runOrSkip('PROD_…')` skips when the feature is off or the TC is excluded (reported as N/A)
+- Flagship test types → `test/specs/flagship/**/*.ts` (`flagshipTcs`)  
+- Inside a spec, `runOrSkip('PROD_…')` skips a TC outside the test type (not reported), and skips when the feature is off or the TC is excluded (reported as N/A)
 
 ---
 
@@ -201,11 +225,10 @@ One WDIO process = **one** device (`maxInstances: 1`). Parallelism = multiple pr
 
 ```text
 npm run test:* 
-  → cross-env TEST_TYPE / APP_ENV
-  → wdio run wdio.conf.ts
-       · getRunConfig()
+  → wdio run wdio.conf.ts --test-type <test type>
+       · getRunConfig()      ← --test-type / --env / --tc / --dry-run
        · loadSite(siteCode)  ← sites-data + features + exclusions
-       · getSpecsForTestType()
+       · currentTestCases() → getSpecs()
        · Appium service + UiAutomator2 session
   → before: activateApp (+ wait for app load when needed)
   → Mocha specs (Page / Service / Locator)
@@ -294,7 +317,7 @@ If `releaseName` is empty while `reportDb` is on, `wdio.conf.ts` throws.
 |------|--------|
 | Edit country fixtures | `data/sites-data/{SITE}.json` |
 | Site cluster / feature on/off / TC exclusions | `config/site-profile.ts` |
-| Register TCs (test type, env) | `config/test-case.catalog.ts` |
+| Register TCs (env, sanity) · add a test type | `config/test-case.catalog.ts` · `config/run.config.ts` (TEST_TYPES) |
 | Search / PF / cart behavior | `test/pages/search\|pf\|cart.page.ts` |
 | Generate Flagship SKUs | `npm run flagship:skus` (`data/flagship-data/generator`) |
 
@@ -308,7 +331,7 @@ If `releaseName` is empty while `reportDb` is on, `wdio.conf.ts` throws.
 | Multi-device session issues | `--udid` + distinct ports |
 | npm fails in PowerShell | Use `npm.cmd` |
 | Cannot find WebView elements | Still on Native? Did you call `prepareWebViewPage`? |
-| Whole TC skipped | catalog `testTypes`/`envs` / `requiredFeatures` / `site-profile.ts` excludedTcs |
+| Whole TC skipped | test type (`--test-type`, `--tc`) · catalog `envs` / `requiredFeatures` / `site-profile.ts` excludedTcs |
 | `SITE=ALL` | Run with a single site code (ALL is for the work-queue runner) |
 
 ---

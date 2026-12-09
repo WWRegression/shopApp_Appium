@@ -1,27 +1,23 @@
 import { getSiteData, loadSite, LoadedSite } from '../../config/site';
 import { setCurrentTc, takeRecordedFailures } from './report.helper';
-import { getRunConfig, type TestType } from '../../config/run.config';
-import { TestCaseMeta, getTestCaseMeta, listTestCasesForTestType } from '../../config/test-case.catalog';
-import { currentEnvironment, currentTestType } from './env.helper';
+import { currentTestCases, getRunConfig } from '../../config/run.config';
+import { TestCaseMeta, getTestCaseMeta } from '../../config/test-case.catalog';
 
 export function currentSiteCode(): string {
   return getRunConfig().siteCode;
 }
 
-export function shouldRunTestCase(site: LoadedSite, meta: TestCaseMeta): boolean {
+/** Why the TC is N/A on the site (excludedTcs or a required feature off); undefined = runs. */
+export function notApplicableReason(site: LoadedSite, meta: TestCaseMeta): string | undefined {
   if (site.excludedTcs.includes(meta.tcId)) {
-    return false;
+    return 'excludedTcs';
   }
+  const off = (meta.requiredFeatures ?? []).filter((feature) => site.features[feature] === false);
+  return off.length > 0 ? `${off.join(', ')} off` : undefined;
+}
 
-  if (meta.requiredFeatures) {
-    for (const feature of meta.requiredFeatures) {
-      if (site.features[feature] === false) {
-        return false;
-      }
-    }
-  }
-
-  return true;
+export function shouldRunTestCase(site: LoadedSite, meta: TestCaseMeta): boolean {
+  return notApplicableReason(site, meta) === undefined;
 }
 
 /**
@@ -35,8 +31,8 @@ export async function runOrSkip(
 ): Promise<void> {
   const meta = getTestCaseMeta(tcId);
 
-  // Not in this test type or env: skipped without a DB row
-  if (!meta.testTypes.includes(currentTestType()) || !meta.envs.includes(currentEnvironment())) {
+  // Not selected (--test-type, --env, --tc): skipped without a DB row
+  if (!currentTestCases().includes(meta)) {
     setCurrentTc(tcId, false);
     this.skip();
   }
@@ -65,10 +61,16 @@ export async function runOrSkip(
   }
 }
 
-export function getRunnableTestCases(
-  testType: TestType = currentTestType(),
-  siteCode: string = currentSiteCode()
-): TestCaseMeta[] {
+/** --dry-run: prints each selected TC as run or N/A (with the reason) for the site. */
+export function printTestPlan(siteCode: string = currentSiteCode()): void {
+  const { testType, environment, tcIds } = getRunConfig();
   const site = loadSite(siteCode);
-  return listTestCasesForTestType(testType, currentEnvironment()).filter((meta) => shouldRunTestCase(site, meta));
+  const testCases = currentTestCases();
+  console.log(
+    `[dry-run] testType=${testType} env=${environment} site=${siteCode}${tcIds ? ` tc=${tcIds.join(',')}` : ''} — ${testCases.length} TCs`
+  );
+  for (const meta of testCases) {
+    const reason = notApplicableReason(site, meta);
+    console.log(`  ${reason ? 'N/A' : 'run'}  ${meta.tcId.padEnd(18)} ${reason ?? meta.description}`);
+  }
 }

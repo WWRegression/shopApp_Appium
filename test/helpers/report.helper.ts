@@ -1,5 +1,7 @@
 import { getRunConfig } from '../../config/run.config';
+import { getAppPackage } from '../../config/site';
 import { insertShopAppResult, type ReportStatus } from './db.helper';
+import { getPackageVersion } from './device.helper';
 
 export interface FieldCheck {
   label: string;
@@ -67,7 +69,7 @@ interface CurrentTc {
 
 let currentTc: CurrentTc | undefined;
 
-/** Sets the TC that afterTest uploads; upload=false keeps it out of the DB (TC not in this test type or env). */
+/** Sets the TC that afterTest uploads; upload=false keeps it out of the DB (TC not selected for this test type). */
 export function setCurrentTc(tcId: string, upload = true): void {
   currentTc = { tcId, upload };
 }
@@ -102,12 +104,16 @@ export async function reportTestResult(result: { passed: boolean; skipped?: bool
   const { status, reason } = resolveStatus(result);
   skippedSteps.splice(0);
 
-  const run = getRunConfig();
-  if (!run.reportDb || !tc?.upload) return;
-  if (run.testType === 'flagship') {
-    console.log(`[db] ${tc.tcId}: flagship upload is not supported yet, skipped`);
-    return;
-  }
+  const config = getRunConfig();
+  if (!config.reportDb || !tc?.upload) return;
 
-  await insertShopAppResult({ tcId: tc.tcId, status, reason });
+  await insertShopAppResult({
+    testType: config.testType,
+    releaseName: config.releaseName,
+    site: config.siteCode.toUpperCase(),
+    tcId: tc.tcId,
+    apkVersion: await getPackageVersion(getAppPackage(config.siteCode)),
+    status,
+    reason,
+  });
 }

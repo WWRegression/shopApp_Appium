@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { getRunConfig, getSpecsForTestType } from './config/run.config';
+import { currentTestCases, getRunConfig, getSpecs } from './config/run.config';
 import { loadSite } from './config/site';
 import { closeReportDb } from './test/helpers/db.helper';
 import { reportTestResult } from './test/helpers/report.helper';
+import { printTestPlan } from './test/helpers/tc-filter.helper';
 import { BasePage } from './test/pages/base.page';
 
 // Local settings and DB access key (git-ignored); already-set env vars win
@@ -26,9 +27,15 @@ if (runConfig.reportDb && !runConfig.releaseName) {
 }
 
 const siteData = loadSite(runConfig.siteCode);
+const testCases = currentTestCases();
+
+if (runConfig.dryRun) {
+  printTestPlan();
+  process.exit(0);
+}
 
 console.log(
-  `[run] site=${runConfig.siteCode} testType=${runConfig.testType} env=${runConfig.environment} ` +
+  `[run] site=${runConfig.siteCode} testType=${runConfig.testType} env=${runConfig.environment} tcs=${testCases.length} ` +
     `releaseName=${runConfig.releaseName || '(none)'} reportDb=${runConfig.reportDb} ` +
     `package=${siteData.appPackage} udid=${runConfig.udid || '(auto)'} ` +
     `appiumPort=${runConfig.appiumPort} systemPort=${runConfig.systemPort} ` +
@@ -37,7 +44,7 @@ console.log(
 
 export const config: WebdriverIO.Config = {
   runner: 'local',
-  specs: getSpecsForTestType(runConfig.testType, runConfig.environment),
+  specs: getSpecs(runConfig.testType, testCases),
   maxInstances: 1,
   port: runConfig.appiumPort,
   capabilities: [

@@ -1,7 +1,7 @@
 # Appium Samsung Automation
 
 삼성 Shop 앱(Android) 자동화 프레임워크입니다.  
-**Appium 2 + WebdriverIO 9 + TypeScript + Mocha** 기반이며, 사이트(국가)별 Sanity / Phase3 / Flagship 시나리오를 실행합니다.
+**Appium 2 + WebdriverIO 9 + TypeScript + Mocha** 기반이며, 사이트(국가)별 Sanity / Phase3 / Hotfix / WebRT / Flagship 시나리오를 실행합니다.
 
 > English: [README.en.md](./README.en.md)
 
@@ -12,7 +12,7 @@
 1. [사전 준비](#사전-준비) → 기기·Node·APK 확인  
 2. [Quick start](#quick-start) → 한 번 실행해 보기  
 3. [프로젝트 구조](#프로젝트-구조) → 어디를 고치면 되는지  
-4. [실행 설정](#실행-설정) → `--site`, test type, 포트  
+4. [실행 설정](#실행-설정) → `--site`, 테스트 타입(`--test-type`), 포트  
 5. [테스트 작성 가이드](#테스트-작성-가이드) → Spec / Page / Locator / Site 데이터  
 
 ---
@@ -72,11 +72,11 @@ npm.cmd run test:sanity -- --site AU
 
 ```text
 config/
-  run.config.ts           # site / test type / env / release / udid / 포트 (CLI > env > defaults)
+  run.config.ts           # TEST_TYPES(테스트 타입) · site / test type / env / release / udid / 포트 (CLI > env > defaults)
   site-profile.ts         # 사이트 특성 데이터(표만): cluster/region, APK, feature, searchApiPath, N/A TC
   site.ts                 # Site 타입, profile 조회(getSiteProfile/listSites), site-profile + sites-data + 제품 → loadSite / getSiteData
   products.ts             # data/products 읽기·쓰기 (prod/stg2/flagship, 서비스별 SKU, canBuy, CALL_API 저장)
-  test-case.catalog.ts    # TC ID ↔ testTypes(sanity/phase3/flagship) · envs(prod/stg) · required features
+  test-case.catalog.ts    # commonTcs · flagshipTcs: envs(prod/stg) · sanity · required features
 
 data/
   sites-data/{SITE}.json  # 국가별 픽스처 (고객/배송/product/search …)
@@ -90,7 +90,7 @@ test/
   services/               # Trade-In / SC+ / SIM / EUP / Trade-Up 등 도메인 로직
   specs/
     regression/           # Sanity + Phase3 (PROD_*)
-    flagship/             # Flagship UAT / PostUnpack
+    flagship/             # FlagshipUAT / FlagshipPost
     sample/               # 샘플·디버그
 
 wdio.conf.ts              # WDIO 진입점 (capabilities, Appium service, hooks)
@@ -147,21 +147,39 @@ Cluster/region, feature on/off, searchApiPath, TC 제외(N/A): `config/site-prof
 | 항목 | CLI / env | 설명 |
 |------|-----------|------|
 | 사이트 | `--site` / `SITE` | `AU`, `DE`, `US`, … |
-| 스위트 | npm script → `TEST_TYPE` | `sanity` / `phase3` / `flagship` |
-| 환경 | `--env` / `APP_ENV` | `stg` / `prod` — 카탈로그 `envs`에 해당 env가 있는 TC만 실행 |
+| 테스트 타입 | `--test-type` / `TEST_TYPE` (npm script가 지정) | 아래 테스트 타입 표 참고 |
+| 환경 | `--env` / `APP_ENV` | `stg` / `prod` — 생략 시 테스트 타입의 기본값. 카탈로그 `envs`에 해당 env가 있는 TC만 실행 |
+| TC 지정 | `--tc` / `TC` | `PROD_CART_02,PROD_CHECKOUT_01` — 테스트 타입의 TC 중 이것만 실행 |
+| 계획만 출력 | `--dry-run` | 실행할 TC와 N/A(사유)만 출력하고 종료 (기기 불필요) |
 | 릴리즈 | `--release` / `RELEASE_NAME` | DB 업로드 시 필수에 가깝게 사용 |
 | 결과 DB | `--report-db` / `REPORT_DB` | `true`면 afterTest에서 업로드 |
 | 기기 | `--udid` / `UDID` | 여러 대 연결 시 **필수** |
 | 포트 | `--appium-port` / `--system-port` / `--chromedriver-port` | 병렬 시 기기마다 다르게 |
 
+### 테스트 타입 (`TEST_TYPES`, `config/run.config.ts`)
+
+테스트 타입 = 운영 종류이며, 이름 그대로 리포트 DB의 testType으로 기록됩니다 (`ShopApp_releasemgt`에 등록된 이름과 같아야 함).
+
+| 운영 | npm script | `--test-type` | 실행 TC | env |
+|------|-----------|---------------|---------|-----|
+| App Regression · Sanity | `test:sanity` | `Sanity` | 공통 TC 중 `sanity: true` | prod |
+| App Regression · Phase3 | `test:phase3` | `Phase3` | 공통 TC 전체 | prod |
+| App Hotfix | `test:hotfix` | `Hotfix` | 공통 TC 전체 | prod |
+| Web Regression | `test:webrt` | `WebRT` | 공통 TC 중 stg 가능 | stg |
+| Flagship UAT | `test:flagshipUAT` | `FlagshipUAT` | 플래그십 TC | stg |
+| Flagship PostUnpack | `test:flagshipPost` | `FlagshipPost` | 플래그십 TC | prod |
+
+새 테스트 타입은 `TEST_TYPES`에 한 줄 추가합니다. 기본 env와 다른 env로 돌릴 때만 `--env`를 지정합니다. stg 실행에는 `data/products/stg2/{SITE}.json`이 필요합니다.
+
 ### npm scripts
 
 ```bash
-npm run test:sanity              # TEST_TYPE=sanity, APP_ENV=prod
-npm run test:phase3              # TEST_TYPE=phase3, APP_ENV=prod
-npm run test:phase3 -- --site AU --env stg   # stg 가능 TC만 (data/products/stg2/{SITE}.json 필요)
-npm run test:flagship:uat        # flagship + stg
-npm run test:flagship:postunpack # flagship + prod
+npm run test:sanity              # Sanity
+npm run test:phase3              # Phase3
+npm run test:hotfix              # Hotfix
+npm run test:webrt               # WebRT (stg)
+npm run test:flagshipUAT         # FlagshipUAT (stg)
+npm run test:flagshipPost        # FlagshipPost (prod)
 npm run test:spec -- <path>      # 특정 spec만
 npm run build                    # tsc --noEmit
 ```
@@ -173,7 +191,13 @@ npm run build                    # tsc --noEmit
 npm run test:sanity -- --site AU
 
 # Flagship UAT
-npm run test:flagship:uat -- --site DE --release 30RC1_SENH
+npm run test:flagshipUAT -- --site DE --release 30RC1_SENH
+
+# Hotfix — TC 지정
+npm run test:hotfix -- --site AU --tc PROD_CART_02,PROD_CHECKOUT_01
+
+# 실행 계획만 확인
+npm run test:phase3 -- --site AU --dry-run
 
 # 단일 TC 파일
 npm run test:spec -- test/specs/regression/buy/prod-buy-01.spec.ts --site UK
@@ -190,10 +214,10 @@ npm run test:sanity -- --site FR --udid DEVICE_B --appium-port 4725 --system-por
 
 ### Spec이 고르는 방식
 
-- `testType=sanity|phase3` → `test-case.catalog.ts`에 등록된 TC만, catalog 순서  
+- 공통 TC 테스트 타입 → `test-case.catalog.ts`의 `commonTcs` 중 테스트 타입·env·`--tc`에 맞는 TC만, 목록 순서  
 - 파일명 규칙: `PROD_HOME_01` → `prod-home-01.spec.ts`  
-- `flagship` → `test/specs/flagship/**/*.ts`  
-- Spec 안에서 `runOrSkip('PROD_…')` → feature 미지원·exclusion이면 skip (리포트 N/A)
+- 플래그십 테스트 타입 → `test/specs/flagship/**/*.ts` (`flagshipTcs`)  
+- Spec 안에서 `runOrSkip('PROD_…')` → 테스트 타입에 없는 TC는 skip (리포트 안 함), feature 미지원·exclusion이면 skip (리포트 N/A)
 
 ---
 
@@ -201,11 +225,10 @@ npm run test:sanity -- --site FR --udid DEVICE_B --appium-port 4725 --system-por
 
 ```text
 npm run test:* 
-  → cross-env TEST_TYPE / APP_ENV
-  → wdio run wdio.conf.ts
-       · getRunConfig()
+  → wdio run wdio.conf.ts --test-type <테스트 타입>
+       · getRunConfig()      ← --test-type / --env / --tc / --dry-run
        · loadSite(siteCode)  ← sites-data + features + exclusions
-       · getSpecsForTestType()
+       · currentTestCases() → getSpecs()
        · Appium service + UiAutomator2 session
   → before: activateApp (+ 필요 시 앱 로딩 대기)
   → Mocha specs (Page / Service / Locator)
@@ -294,7 +317,7 @@ npm run test:sanity -- --site DE --release R26 --report-db
 |------|------|
 | 국가 픽스처 수정 | `data/sites-data/{SITE}.json` |
 | 사이트 cluster / feature on/off / TC 제외 | `config/site-profile.ts` |
-| TC 등록 (test type, env) | `config/test-case.catalog.ts` |
+| TC 등록 (env, sanity) · 테스트 타입 추가 | `config/test-case.catalog.ts` · `config/run.config.ts` (TEST_TYPES) |
 | 검색/PF/카트 동작 | `test/pages/search|pf|cart.page.ts` |
 | Flagship SKU 생성 | `npm run flagship:skus` (`data/flagship-data/generator`) |
 
@@ -308,7 +331,7 @@ npm run test:sanity -- --site DE --release R26 --report-db
 | 여러 기기인데 session 꼬임 | `--udid` + 포트 분리 |
 | PowerShell에서 npm 실패 | `npm.cmd` 사용 |
 | WebView 요소를 못 찾음 | Native에 있는지, `prepareWebViewPage` 했는지 |
-| TC가 통째로 skip | catalog `testTypes`·`envs` / `requiredFeatures` / `site-profile.ts` excludedTcs |
+| TC가 통째로 skip | 테스트 타입(`--test-type`, `--tc`) · catalog `envs` / `requiredFeatures` / `site-profile.ts` excludedTcs |
 | SITE=ALL | 단일 사이트 코드로 실행 (ALL은 work-queue용) |
 
 ---

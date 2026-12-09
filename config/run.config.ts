@@ -1,40 +1,68 @@
 /**
- * 실행 설정. 우선순위: CLI > env > defaults
+ * Run settings. Priority: CLI > env vars > defaults.
  *
- * TEST_TYPE / APP_ENV는 npm script의 cross-env로 전달됩니다.
+ * The npm script passes the test type (--test-type). The env defaults to the test type's env; --env overrides it.
  *
- *   npm run test:flagship:uat -- --site DE --release 30RC1_SENH
+ *   npm run test:flagshipUAT -- --site DE --release 30RC1_SENH
+ *   npm run test:hotfix -- --site AU --tc PROD_CART_02,PROD_CHECKOUT_01
+ *   npm run test:phase3 -- --site AU --dry-run
  *   npm run test:sanity -- --udid R5CTxxxx --appium-port 4725 --system-port 8201 --chromedriver-port 9516
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { listTestCasesForTestType } from './test-case.catalog';
+import { commonTcs, flagshipTcs, getTestCaseMeta, type TestCaseMeta } from './test-case.catalog';
 
-export type TestType = 'sanity' | 'phase3' | 'flagship';
-
-/** Flagship UAT = stg, PostUnpack = prod. Sanity/Phase3는 보통 prod. */
 export type AppEnvironment = 'stg' | 'prod';
 
+/** TC group a test type uses: commonTcs or flagshipTcs in config/test-case.catalog.ts. */
+export type TcGroup = 'common' | 'flagship';
+
+export interface TestTypeDef {
+  group: TcGroup;
+  /** Only TCs marked sanity: true. */
+  sanityOnly?: true;
+  /** Default env; --env overrides it. */
+  env: AppEnvironment;
+}
+
+/**
+ * Test types (--test-type). Each key is the testType registered in ShopApp_releasemgt (report DB),
+ * uploaded as is. Add a new one here only.
+ */
+export const TEST_TYPES = {
+  Sanity: { group: 'common', sanityOnly: true, env: 'prod' },
+  Phase3: { group: 'common', env: 'prod' },
+  Hotfix: { group: 'common', env: 'prod' },
+  WebRT: { group: 'common', env: 'stg' },
+  FlagshipUAT: { group: 'flagship', env: 'stg' },
+  FlagshipPost: { group: 'flagship', env: 'prod' },
+} as const satisfies Record<string, TestTypeDef>;
+
+export type TestType = keyof typeof TEST_TYPES;
+
+/** Settings of this execution (CLI > env > defaults). */
 export interface RunConfig {
   siteCode: string;
   testType: TestType;
   environment: AppEnvironment;
+  tcIds?: string[];
+  /** --dry-run: print the test plan and exit. */
+  dryRun: boolean;
   releaseName: string;
   reportDb: boolean;
-  /** UAT(stg): false → 장바구니 불가 시 Planned. true → Fail. */
+  /** FlagshipUAT (stg): when Add to Cart is unavailable, false → Planned, true → Fail. */
   flagshipSetupDone: boolean;
-  /** 생략 시 연결된 기기 중 하나. 여러 대면 필수. */
+  /** Omitted → one of the connected devices. Required when several are connected. */
   udid?: string;
   appiumPort: number;
   systemPort: number;
   chromedriverPort: number;
 }
 
-/** 매 리그레이션마다 releaseName만 갱신하면 됩니다. */
-const defaults: RunConfig = {
+/** Defaults. Each regression usually passes only --release. */
+const defaults: Omit<RunConfig, 'environment' | 'tcIds' | 'dryRun'> = {
   siteCode: 'AU',
-  testType: 'sanity',
-  environment: 'prod',
+  testType: 'Sanity',
   releaseName: 'TESTDEV',
   reportDb: true,
   flagshipSetupDone: false,
@@ -69,11 +97,16 @@ function hasFlag(argv: string[], name: string): boolean {
 
 function parseTestType(raw?: string): TestType | undefined {
   if (!raw) return undefined;
-  const value = raw.toLowerCase();
-  if (value === 'sanity' || value === 'phase3' || value === 'flagship') {
-    return value;
+  const name = Object.keys(TEST_TYPES).find((key) => key.toLowerCase() === raw.trim().toLowerCase());
+  if (!name) {
+    throw new Error(`Unsupported --test-type / TEST_TYPE: ${raw} (use ${Object.keys(TEST_TYPES).join('|')})`);
   }
-  throw new Error(`Unsupported TEST_TYPE: ${raw}`);
+  return name as TestType;
+}
+
+function parseTcIds(raw?: string): string[] | undefined {
+  const ids = raw?.split(',').map((id) => id.trim().toUpperCase()).filter(Boolean);
+  return ids?.length ? ids : undefined;
 }
 
 function parseEnvironment(raw?: string): AppEnvironment | undefined {
@@ -112,10 +145,14 @@ export function getRunConfig(): RunConfig {
       ? false
       : undefined;
 
+  const testType = parseTestType(readArg(argv, 'test-type') ?? process.env.TEST_TYPE) ?? defaults.testType;
+
   cached = {
     siteCode: (readArg(argv, 'site') ?? process.env.SITE ?? defaults.siteCode).trim().toUpperCase(),
-    testType: parseTestType(process.env.TEST_TYPE) ?? defaults.testType,
-    environment: parseEnvironment(readArg(argv, 'env') ?? process.env.APP_ENV) ?? defaults.environment,
+    testType,
+    environment: parseEnvironment(readArg(argv, 'env') ?? process.env.APP_ENV) ?? TEST_TYPES[testType].env,
+    tcIds: parseTcIds(readArg(argv, 'tc') ?? process.env.TC),
+    dryRun: hasFlag(argv, 'dry-run'),
     releaseName: (readArg(argv, 'release') ?? process.env.RELEASE_NAME ?? defaults.releaseName).trim(),
     reportDb: cliReportDb ?? parseEnvFlag(process.env.REPORT_DB) ?? defaults.reportDb,
     flagshipSetupDone: hasFlag(argv, 'setup-done') || parseEnvFlag(process.env.FLAGSHIP_SETUP_DONE) === true || defaults.flagshipSetupDone,
@@ -129,11 +166,39 @@ export function getRunConfig(): RunConfig {
 }
 
 /**
- * Spec files of only the TCs in the test type and --env, in catalog order (CALL_API, HOME_01, HOME_02 first).
- * A spec file is named after its TC ID: PROD_HOME_01 → prod-home-01.spec.ts, CALL_API → _call-api.spec.ts.
+ * TCs of the test type on the env, in catalog order: the test type's group, sanity: true only for sanityOnly,
+ * envs including the env, and only the --tc ids when given (an id outside the test type throws).
  */
-export function getSpecsForTestType(testType: TestType, env: AppEnvironment): string[] {
-  if (testType === 'flagship') {
+export function listTestCases(testType: TestType, env: AppEnvironment, tcIds?: string[]): TestCaseMeta[] {
+  const def: TestTypeDef = TEST_TYPES[testType];
+  const inTestType = (def.group === 'flagship' ? flagshipTcs : commonTcs).filter(
+    (tc) => tc.envs.includes(env) && (!def.sanityOnly || tc.sanity)
+  );
+  if (!tcIds) {
+    return inTestType;
+  }
+  for (const id of tcIds) {
+    getTestCaseMeta(id); // throws on an unknown id
+    if (!inTestType.some((tc) => tc.tcId === id)) {
+      throw new Error(`--tc ${id} is not in test type ${testType} on env=${env}`);
+    }
+  }
+  return inTestType.filter((tc) => tcIds.includes(tc.tcId));
+}
+
+/** TCs of this execution (--test-type, --env, --tc). */
+export function currentTestCases(): TestCaseMeta[] {
+  const { testType, environment, tcIds } = getRunConfig();
+  return listTestCases(testType, environment, tcIds);
+}
+
+/**
+ * Spec files of the TCs, in catalog order (CALL_API, HOME_01, HOME_02 first).
+ * A spec file is named after its TC ID: PROD_HOME_01 → prod-home-01.spec.ts, CALL_API → _call-api.spec.ts.
+ * A flagship test type runs every flagship spec (one spec can hold two TCs); runOrSkip skips the TCs not selected.
+ */
+export function getSpecs(testType: TestType, testCases: TestCaseMeta[]): string[] {
+  if (TEST_TYPES[testType].group === 'flagship') {
     return ['./test/specs/flagship/**/*.ts'];
   }
   const specDir = path.join(__dirname, '..', 'test', 'specs', 'regression');
@@ -143,7 +208,7 @@ export function getSpecsForTestType(testType: TestType, env: AppEnvironment): st
       specByName.set(path.basename(file, '.spec.ts').replace(/^_/, ''), path.join(specDir, file));
     }
   }
-  return listTestCasesForTestType(testType, env).flatMap((tc) => {
+  return testCases.flatMap((tc) => {
     const spec = specByName.get(tc.tcId.toLowerCase().replace(/_/g, '-'));
     if (!spec) {
       console.warn(`[specs] no spec file for ${tc.tcId}`);

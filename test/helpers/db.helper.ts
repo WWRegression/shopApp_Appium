@@ -1,23 +1,19 @@
 import os from 'node:os';
 import sql from 'mssql';
-import { getRunConfig, type TestType } from '../../config/run.config';
-import { getAppPackage } from '../../config/site';
-import { getPackageVersion } from './device.helper';
 
 export type ReportStatus = 'Pass' | 'Fail' | 'N/A' | 'Exception' | 'Planned' | 'OOS';
 
-export interface ShopAppResultPayload {
+/** One row of ShopApp_resultinfo, built by report.helper. */
+export interface ShopAppResultRow {
+  /** Must match ShopApp_releasemgt (with releaseName). */
+  testType: string;
+  releaseName: string;
+  site: string;
   tcId: string;
+  apkVersion: string;
   status: ReportStatus;
-  reason?: string;
+  reason: string;
 }
-
-/** TestType values as registered in ShopApp_releasemgt. */
-const DB_TEST_TYPE: Record<TestType, string> = {
-  sanity: 'Sanity',
-  phase3: 'Phase3',
-  flagship: 'ShopAppFS',
-};
 
 let poolPromise: Promise<sql.ConnectionPool> | undefined;
 
@@ -67,25 +63,23 @@ export async function closeReportDb(): Promise<void> {
   }
 }
 
-/** Uploads one Sanity/Phase3 TC result via procInsertShopAppResult. Errors are logged, never thrown. */
-export async function insertShopAppResult(payload: ShopAppResultPayload): Promise<boolean> {
-  const run = getRunConfig();
-  const site = run.siteCode.toUpperCase();
+/** Writes one TC result row via procInsertShopAppResult. Errors are logged, never thrown. */
+export async function insertShopAppResult(row: ShopAppResultRow): Promise<boolean> {
+  const { site } = row;
   try {
-    const apkVersion = await getPackageVersion(getAppPackage(run.siteCode));
-    console.log(`[db] [${site}] ${payload.tcId} uploading: ${payload.status} - ${payload.reason ?? ''}`);
+    console.log(`[db] [${site}] ${row.tcId} uploading: ${row.status} - ${row.reason}`);
 
     const pool = await getPool();
     const result = await pool
       .request()
       .input('agentIp', sql.NVarChar, resolveAgentIp())
-      .input('testType', sql.NVarChar, DB_TEST_TYPE[run.testType])
-      .input('releaseName', sql.NVarChar, run.releaseName)
+      .input('testType', sql.NVarChar, row.testType)
+      .input('releaseName', sql.NVarChar, row.releaseName)
       .input('site', sql.NVarChar, site)
-      .input('tcId', sql.NVarChar, payload.tcId)
-      .input('apkVersion', sql.NVarChar, apkVersion)
-      .input('status', sql.NVarChar, payload.status)
-      .input('reason', sql.NVarChar, payload.reason ?? '')
+      .input('tcId', sql.NVarChar, row.tcId)
+      .input('apkVersion', sql.NVarChar, row.apkVersion)
+      .input('status', sql.NVarChar, row.status)
+      .input('reason', sql.NVarChar, row.reason)
       .query(`
         DECLARE @result VARCHAR(20);
         EXEC procInsertShopAppResult
@@ -96,15 +90,15 @@ export async function insertShopAppResult(payload: ShopAppResultPayload): Promis
 
     const value = String(result.recordset?.[0]?.result ?? '');
     if (value.toLowerCase() === 'success') {
-      console.log(`[db] ${site} - ${payload.tcId} uploaded`);
+      console.log(`[db] ${site} - ${row.tcId} uploaded`);
       return true;
     }
     // fail1 = release/testType, TC or site is not registered (enabled) in the *_mgt tables
     const hint =
       value === 'fail1'
-        ? ` — check ShopApp_releasemgt has ${run.releaseName}/${DB_TEST_TYPE[run.testType]}, and ShopApp_tcmgt/sitemgt have ${payload.tcId}/${site}`
+        ? ` — check ShopApp_releasemgt has ${row.releaseName}/${row.testType}, and ShopApp_tcmgt/sitemgt have ${row.tcId}/${site}`
         : '';
-    console.warn(`[db] failed to export ${payload.tcId} (reason: ${value || 'no result'})${hint}`);
+    console.warn(`[db] failed to export ${row.tcId} (reason: ${value || 'no result'})${hint}`);
     return false;
   } catch (error) {
     console.warn(`[db] insertShopAppResult: ${error instanceof Error ? error.message : error}`);
