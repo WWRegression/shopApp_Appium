@@ -926,8 +926,8 @@ export class MypageLocator {
   /** "Settings" row at the bottom of My Page */
   get settingsMenu() {
     return $(
-      `//android.widget.ImageView[
-        @content-desc = 'Settings' or
+      `//*[(@class = 'android.widget.ImageView' or @class = 'android.widget.Button') and (
+        contains(@content-desc, 'Settings') or
         @content-desc = 'Paramètres' or
         @content-desc = 'الإعدادات' or
         @content-desc = 'Ajustes' or
@@ -948,7 +948,7 @@ export class MypageLocator {
         @content-desc = 'Beállítások' or
         @content-desc = 'Setări' or
         @content-desc = 'הגדרות'
-      ]`
+      )]`
     );
   }
 
@@ -956,7 +956,7 @@ export class MypageLocator {
   get personalDataManagementMenu() {
     return $(
       `//*[
-        @content-desc = 'Personal Data Management' or
+        contains(@content-desc, 'Personal Data Management') or
         @content-desc = 'Gestion des données personnelles' or
         @content-desc = 'إدارة البيانات الشخصية' or
         @content-desc = 'Gestión de datos personales' or

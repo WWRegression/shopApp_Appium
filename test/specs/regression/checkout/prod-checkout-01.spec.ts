@@ -32,6 +32,10 @@ describe('PROD_CHECKOUT_01', function () {
       await bcPage.prepareBcPage();
       await bcPage.selectOptions(site.product);
       const productInfo = await bcPage.verifyOptions(site.product);
+      // US model code is "SM-F971U1 / SM-F971UZKAXAA"; cart and later steps use the sku after " / "
+      if (site.siteCode === 'US' && productInfo.summary.sku.includes('/')) {
+        productInfo.summary.sku = productInfo.summary.sku.split('/').pop()!.trim();
+      }
 
       await bcPage.galaxyClub.selectNoForService();
       await bcPage.tradeIn.selectNoForService();
