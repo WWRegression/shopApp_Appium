@@ -1,14 +1,18 @@
 import { runOrSkip } from '../../../helpers/tc-filter.helper';
 import { HomePage } from '../../../pages/home.page';
 import { SearchPage } from '../../../pages/search.page';
+import { MypagePage } from '../../../pages/mypage.page';
 
 /** Each BNB tab shows the right page; header Chat/Search open chat page / search area. */
 describe('PROD_HOME_03', () => {
   const homePage = new HomePage();
   const searchPage = new SearchPage();
-
+  const mypagePage = new MypagePage();
+  
   it('BNB tabs + header Chat/Search open correctly', async function () {
     await runOrSkip.call(this, 'PROD_HOME_03', async () => {
+      await mypagePage.ensureLoggedIn();
+      
       // Home
       await homePage.selectBnbMenu('home');
       await homePage.verifyPageByTitleAndBnb('home');
@@ -25,6 +29,7 @@ describe('PROD_HOME_03', () => {
 
       // Offers
       await homePage.selectBnbMenu('offers');
+      await homePage.dismissOverlays();
       await homePage.verifyPageByTitleAndBnb('offers');
       await homePage.clickChat();
       await homePage.verifyChatOpened();

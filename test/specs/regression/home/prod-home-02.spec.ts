@@ -45,7 +45,7 @@ describe('PROD_HOME_02', () => {
       await loginPage.loginOnSelectProfileIfShown();
       await loginPage.selectStoreAndSignInIfShown();
       await loginPage.clickLoginBtnOnLoginPageForCnIn();
-      await loginPage.skipPurpose(); `                           `
+      await loginPage.skipPurpose();
 
       await mypagePage.openPushNotificationMenu();
       await mypagePage.verifyNotification('no');

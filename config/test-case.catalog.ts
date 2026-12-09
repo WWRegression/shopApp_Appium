@@ -27,6 +27,7 @@ export const commonTcs: TestCaseMeta[] = [
 
   // Grouped by area
   { tcId: 'PROD_HOME_01', envs: ['prod', 'stg'], sanity: true, description: 'Guest: initial setup, TrustArc cookie' },
+  { tcId: 'PROD_HOME_03_1', envs: ['prod', 'stg'], description: 'Guest: BNB tabs, header Chat/Search' },
   { tcId: 'PROD_HOME_02', envs: ['prod', 'stg'], sanity: true, description: 'Registered: initial setup, auto login, TrustArc cookie' },
   { tcId: 'PROD_HOME_03', envs: ['prod', 'stg'], description: 'BNB tabs, header Chat/Search' },
   { tcId: 'PROD_HOME_04', envs: ['prod'], description: 'T&C folded, links' },
