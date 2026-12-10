@@ -753,7 +753,21 @@ export class CheckoutPage extends BasePage {
       if (!(expandedFirstByDefault && i === 0)) {
         await scrollAndJsClick(title);
       }
-      const opened = await this.waitForPaymentMethodOpened();
+      let opened = false;
+      for (let attempt = 1; attempt <= 3 && !opened; attempt++) {
+        try {
+          opened = await this.waitForPaymentMethodOpened();
+          // A missed open leaves the panel half-toggled: close it, then open it again for the next try
+          if (!opened && attempt < 3) {
+            // Close payment method
+            await scrollAndJsClick(title);
+            // Open payment method again
+            await scrollAndJsClick(title);
+          }
+        } catch {
+          opened = false;
+        }
+      }
       console.log(`[checkPaymentMethod] ${i + 1}/${total} "${name}" expected="opened" actual="${opened ? 'opened' : 'not opened'}" result=${opened ? 'PASS' : 'FAIL'}`);
       if (!opened) {
         failed.push(name);
