@@ -18,9 +18,10 @@ export class SplashPage extends BasePage {
   /** Clicks splash Continue buttons as they show, until a new cart window opens. */
   async clickSplashContinue(): Promise<void> {
     const oldCartWindows = await getWindowIdsForPage('cart');
+    const maxDeadline = Date.now() + 20000;
     let deadline = Date.now() + 8000;
 
-    while (Date.now() < deadline) {
+    while (Date.now() < Math.min(deadline, maxDeadline)) {
       const result = await this.clickContinueIfShown();
       if (result === 'cart') {
         return;
@@ -32,10 +33,11 @@ export class SplashPage extends BasePage {
           return;
         }
         // A chained splash (add-on → gift) shows right after a click
-        deadline = Date.now() + 4000;
+        deadline = Math.min(Date.now() + 4000, maxDeadline);
       }
       await driver.pause(300);
     }
+    console.log('[clickSplashContinue] Timeout waiting for cart');
   }
 
   /** Waits for the add-on page after Add to Cart; a free gift page shown first is continued. Skips the TC when the site has no add-on. */
@@ -149,11 +151,14 @@ export class SplashPage extends BasePage {
         if (!button) {
           return 'none';
         }
-        button.dataset.splashClicked = '1';
+        // button.dataset.splashClicked = '1';
         button.scrollIntoView({ block: 'center' });
         button.click();
         return 'clicked';
       }, selectors)
-      .catch((): SplashCheck => 'cart');
+      .catch((error): SplashCheck => {
+        console.error('[clickContinueIfShown] Execute failed:', error);
+        return 'none';
+      });
   }
 }
