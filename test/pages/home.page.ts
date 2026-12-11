@@ -3,6 +3,7 @@ import { HomeLocator } from '../locators/home.locator';
 import { switchToNative } from '../helpers/context.helper';
 import { parsePoints } from '../helpers/data.helper';
 import { getSiteData } from '../../config/site';
+import { isStgEnvironment } from '../helpers/env.helper';
 import {
   clickElement,
   getElementLabel,
@@ -76,10 +77,12 @@ export class HomePage extends BasePage {
     const opened = await waitForDisplayedOrFalse(this.locator.setupMobileBackendP1Option, { timeout: 10000 });
     markFailedAndStop([{ label: 'setup screen not opened (Universal Build Config not found)', pass: opened }], 'configureUniversalBuild');
 
-    // The options are fixed for every run, so all of them are set here and applied once (Apply restarts the app)
-    await this.selectSetupOption(this.locator.setupMobileBackendP1Option, 'Mobile Backend = P1');
-    await this.selectSetupOption(this.locator.setupHybrisP1Option, 'Hybris = P1');
-    await this.selectSetupOption(this.locator.setupAEMP1Option, 'AEM = P1');
+    // Prod points Mobile Backend, Hybris and AEM at P1. Stg already uses that backend, so only Webview Debugging is set.
+    if (!isStgEnvironment()) {
+      await this.selectSetupOption(this.locator.setupMobileBackendP1Option, 'Mobile Backend = P1');
+      await this.selectSetupOption(this.locator.setupHybrisP1Option, 'Hybris = P1');
+      await this.selectSetupOption(this.locator.setupAEMP1Option, 'AEM = P1');
+    }
     await this.selectSetupOption(this.locator.setupWebviewYesOption, 'Webview Debugging = Yes');
 
     // Apply is at the very bottom: quick adb swipes without the idle wait, stopping once it is shown or at the bottom
