@@ -13,6 +13,8 @@ if (fs.existsSync(path.join(__dirname, '.env'))) {
 }
 
 const runConfig = getRunConfig();
+/** Failure screenshots taken per TC in this run (TC runner) */
+const shotCount = new Map<string, number>();
 
 if (runConfig.siteCode === 'ALL') {
   throw new Error(
@@ -97,7 +99,22 @@ export const config: WebdriverIO.Config = {
       await new BasePage().waitForAppLoaded(60000);
     }
   },
-  afterTest: async (_test, _context, result) => {
+  afterTest: async (test, _context, result) => {
+    const failed = !result.passed && !(result as { skipped?: boolean }).skipped && !/\[SKIPPED\]/i.test(result.error?.message ?? '');
+    // TC runner: failure screenshot at the moment of failure → errorShots/<SITE>_<test title>_<time>.png (errorShots/ is git-ignored)
+    // Not for failures the screen can't explain (stock API, a previous TC's precondition), and at most 5 per TC in one run (FS: many SKUs)
+    const reason = result.error?.message ?? '';
+    const tcKey = test.title.split(' [')[0];
+    const shots = (shotCount.get(tcKey) ?? 0) + 1;
+    if (failed && !/Incomplete precondition|\[OutOfStock\]|\[OOS\]/i.test(reason) && shots <= 5) {
+      shotCount.set(tcKey, shots);
+      const dir = path.join(__dirname, 'errorShots');
+      fs.mkdirSync(dir, { recursive: true });
+      const name = `${runConfig.siteCode}_${test.title}`.replace(/[^\w.-]+/g, '_').slice(0, 150);
+      await driver.saveScreenshot(path.join(dir, `${name}_${Date.now()}.png`)).catch(() => {});
+    }
+    // TC runner: one line per finished test, so its progress bar moves test by test (FS: SKU by SKU)
+    console.log(`[tc-result] ${result.passed ? 'passed' : failed ? 'failed' : 'skipped'} ${test.title}`);
     await reportTestResult(result);
   },
   after: async () => {

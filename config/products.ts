@@ -247,7 +247,9 @@ export function loadFlagshipProducts(siteCode: string): FlagshipProduct[] {
   }
   const filePath = path.join(PRODUCTS_DIR, 'flagship', `${code}.json`);
   const payload: unknown = fs.existsSync(filePath) ? JSON.parse(fs.readFileSync(filePath, 'utf8')) : [];
-  const products = Array.isArray(payload) ? (payload as FlagshipProduct[]) : [];
+  const all = Array.isArray(payload) ? (payload as FlagshipProduct[]) : [];
+  const only = (process.env.SKU || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const products = only.length ? all.filter((p) => only.includes(p.sku)) : all;
   flagshipCache.set(code, products);
   return products;
 }
