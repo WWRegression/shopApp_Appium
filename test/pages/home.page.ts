@@ -67,23 +67,32 @@ export class HomePage extends BasePage {
     console.log('[verifyAndCloseCookiePopup] cookie popup closed');
   }
 
-  /** Opens Universal Build Config from the Home title, sets Mobile Backend = P1 and Webview Debugging = Yes, then applies. */
+  /** Opens Universal Build Config from the Home title, points the backends at this env, enables Webview Debugging, then applies. */
   async configureUniversalBuild(): Promise<void> {
     console.log('[configureUniversalBuild] start');
     await this.prepareHomePage();
     await this.dismissOverlays();
     await longPressElement(this.headerLocator.headerTitle);
 
-    const opened = await waitForDisplayedOrFalse(this.locator.setupMobileBackendP1Option, { timeout: 10000 });
+    const opened = await waitForDisplayedOrFalse(this.locator.setupScreen, { timeout: 10000 });
     markFailedAndStop([{ label: 'setup screen not opened (Universal Build Config not found)', pass: opened }], 'configureUniversalBuild');
 
-    // Prod points Mobile Backend, Hybris and AEM at P1. Stg already uses that backend, so only Webview Debugging is set.
-    if (!isStgEnvironment()) {
-      await this.selectSetupOption(this.locator.setupMobileBackendP1Option, 'Mobile Backend = P1');
-      await this.selectSetupOption(this.locator.setupHybrisP1Option, 'Hybris = P1');
-      await this.selectSetupOption(this.locator.setupAEMP1Option, 'AEM = P1');
+    // Prod: P1 / P1 / prod. Stg: S1 / S2 / p6_pre_qa_2. Webview Debugging is set for both.
+    const choices: Array<[string, string]> = isStgEnvironment()
+      ? [
+          ['Mobile Backend', 'S1'],
+          ['Hybris', 'S2'],
+          ['AEM', 'p6_pre_qa_2'],
+        ]
+      : [
+          ['Mobile Backend', 'P1'],
+          ['Hybris', 'P1'],
+          ['AEM', 'prod'],
+        ];
+    for (const [section, value] of choices) {
+      await this.selectSetupOption(this.locator.setupChoice(section, value), `${section} = ${value}`);
     }
-    await this.selectSetupOption(this.locator.setupWebviewYesOption, 'Webview Debugging = Yes');
+    await this.selectSetupOption(this.locator.setupChoice('Enable Webview Debugging', 'Yes'), 'Webview Debugging = Yes');
 
     // Apply is at the very bottom: quick adb swipes without the idle wait, stopping once it is shown or at the bottom
     await quickSwipeUntilVisible(this.locator.setupApplyButton);

@@ -1,26 +1,13 @@
 export class HomeLocator {
-  /** "Yes" under "Enable Webview Debugging" on the setup screen (Universal Build Config) */
-  get setupWebviewYesOption() {
-    return $(
-      `//android.view.View[@content-desc = 'Enable Webview Debugging']/following-sibling::android.view.View[@content-desc = 'Yes'][1]`
-    );
+  /** Section title that confirms Universal Build Config is open. */
+  get setupScreen() {
+    return $(`//android.view.View[@content-desc = 'Mobile Backend']`);
   }
 
-  get setupMobileBackendP1Option() {
+  /** One chip under a setup section, e.g. section "AEM" and value "prod". */
+  setupChoice(section: string, value: string) {
     return $(
-      `//android.view.View[@content-desc = 'Mobile Backend']/following-sibling::android.view.View[@content-desc = 'P1'][1]`
-    );
-  }
-
-  get setupHybrisP1Option() {
-    return $(
-      `//android.view.View[@content-desc = 'Hybris']/following-sibling::android.view.View[@content-desc = 'P1'][1]`
-    );
-  }
-
-  get setupAEMP1Option() {
-    return $(
-      `//android.view.View[@content-desc = 'AEM']/following-sibling::android.view.View[@content-desc = 'prod'][1]`
+      `//android.view.View[@content-desc = '${section}']/following-sibling::android.view.View[@content-desc = '${value}'][1]`
     );
   }
 
