@@ -1,0 +1,38 @@
+[
+    {
+        "sku": "SM-S908BZKDEUB",
+        "type": "IM",
+        "subType": "Phone",
+        "color": "Phantomblack",
+        "name": "Galaxy S22 Ultra 5G",
+        "storage": "256GB",
+        "scp": true,
+        "tradeIn": true,
+        "sim": false,
+        "eup": false,
+        "canBuy": true
+    },
+    {
+        "sku": "SM-S921BZADEUB",
+        "type": "IM",
+        "subType": "Phone",
+        "color": "Marble Grey",
+        "name": "Galaxy S24",
+        "storage": "512GB",
+        "scp": true,
+        "tradeIn": true,
+        "sim": false,
+        "eup": false,
+        "canBuy": true
+    },
+    {
+        "sku": "QE65QN900BTXXU",
+        "type": "VD",
+        "canBuy": true
+    },
+    {
+        "sku": "WW90T554DAN/S1",
+        "type": "HA",
+        "canBuy": true
+    }
+]

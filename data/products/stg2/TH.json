@@ -1,0 +1,38 @@
+[
+    {
+        "sku": "SM-S928BZTCTHL",
+        "type": "IM",
+        "subType": "Phone",
+        "color": "Phantomblack",
+        "name": "Galaxy S24 Ultra",
+        "storage": "512GB",
+        "scp": true,
+        "tradeIn": true,
+        "sim": false,
+        "eup": false,
+        "canBuy": true
+    },
+    {
+        "sku": "SM-S931BDBQXSP",
+        "type": "IM",
+        "subType": "Phone",
+        "color": "Navy",
+        "name": "Galaxy S25",
+        "storage": "512GB",
+        "scp": true,
+        "tradeIn": true,
+        "sim": false,
+        "eup": false,
+        "canBuy": true
+    },
+    {
+        "sku": "QA85QN900DKXXT",
+        "type": "VD",
+        "canBuy": true
+    },
+    {
+        "sku": "UA75DU8100KXXT",
+        "type": "HA",
+        "canBuy": true
+    }
+]

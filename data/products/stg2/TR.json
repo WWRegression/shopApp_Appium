@@ -1,0 +1,38 @@
+[
+    {
+        "sku": "SM-S938BZBHTUR",
+        "type": "IM",
+        "subType": "Phone",
+        "color": "Titanium Blue",
+        "name": "Galaxy S25 Ultra",
+        "storage": "1TB",
+        "scp": true,
+        "tradeIn": true,
+        "sim": false,
+        "eup": false,
+        "canBuy": true
+    },
+    {
+        "sku": "SM-S931BZRGTUR",
+        "type": "IM",
+        "subType": "Phone",
+        "color": "Coral",
+        "name": "Galaxy S25",
+        "storage": "256GB",
+        "scp": true,
+        "tradeIn": true,
+        "sim": false,
+        "eup": false,
+        "canBuy": true
+    },
+    {
+        "sku": "QE75QN800DTXTK",
+        "type": "VD",
+        "canBuy": true
+    },
+    {
+        "sku": "WW90CGC04DAEAH",
+        "type": "HA",
+        "canBuy": true
+    }
+]

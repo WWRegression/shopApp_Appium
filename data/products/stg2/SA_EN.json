@@ -1,0 +1,38 @@
+[
+    {
+        "sku": "SM-S921BZOCMEA",
+        "type": "IM",
+        "subType": "Phone",
+        "color": "Sandstoneorange",
+        "name": "Galaxy S24 (Online Exclusive)",
+        "storage": "256GB",
+        "scp": true,
+        "tradeIn": true,
+        "sim": false,
+        "eup": false,
+        "canBuy": true
+    },
+    {
+        "sku": "SM-F956BAKDMEA",
+        "type": "IM",
+        "subType": "Phone",
+        "color": "Crafted Black",
+        "name": "Galaxy Z Fold6 (Online Exclusive)",
+        "storage": "256GB",
+        "scp": true,
+        "tradeIn": true,
+        "sim": false,
+        "eup": false,
+        "canBuy": true
+    },
+    {
+        "sku": "QA75QN85AAUXUM",
+        "type": "VD",
+        "canBuy": true
+    },
+    {
+        "sku": "RT50K6100WW/ZA",
+        "type": "HA",
+        "canBuy": true
+    }
+]

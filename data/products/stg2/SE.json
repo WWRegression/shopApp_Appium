@@ -1,0 +1,38 @@
+[
+    {
+        "sku": "SM-F741BLBHEUB",
+        "type": "IM",
+        "subType": "Phone",
+        "color": "Blue",
+        "name": "Galaxy Z Flip6",
+        "storage": "512GB",
+        "scp": true,
+        "tradeIn": true,
+        "sim": false,
+        "eup": true,
+        "canBuy": true
+    },
+    {
+        "sku": "SM-S901BZKDEUB",
+        "type": "IM",
+        "subType": "Phone",
+        "color": "Phantomblack",
+        "name": "Galaxy S22",
+        "storage": "128GB",
+        "scp": true,
+        "tradeIn": true,
+        "sim": false,
+        "eup": true,
+        "canBuy": true
+    },
+    {
+        "sku": "TQ75QN900CTXXC",
+        "type": "VD",
+        "canBuy": true
+    },
+    {
+        "sku": "RS6HA8891SL/EF",
+        "type": "HA",
+        "canBuy": true
+    }
+]
