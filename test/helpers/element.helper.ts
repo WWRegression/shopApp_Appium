@@ -551,16 +551,42 @@ async function scrollAreaToTop(area: ChainablePromiseElement): Promise<void> {
   }
 }
 
-/** Taps the link and waits up to 8s: a URL link must open that URL (a .pdf URL may open the PDF viewer with its file name), a text link anything. */
+/** Taps the link and waits up to 8s: a URL link must open its URL (or a known redirect / PDF), a text link anything. */
 async function clickLinkAndCheckRedirect(link: ScreenButton): Promise<LinkResult> {
   const isUrl = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+\//i.test(link.name);
+
   // A URL text ending a sentence keeps its period (BE "samsung.com/be.")
-  const expected = isUrl ? link.name.replace(/^https?:\/\//i, '').replace(/[?#].*$/, '').replace(/[.,;:]+$/, '').replace(/\/$/, '').toLowerCase() : 'new page';
+  const expected = isUrl
+    ? link.name
+        .replace(/^https?:\/\//i, '')
+        .replace(/[?#].*$/, '')
+        .replace(/[.,;:]+$/, '')
+        .replace(/\/$/, '')
+        .toLowerCase()
+    : 'new page';
   const pdfName = isUrl && expected.endsWith('.pdf') ? expected.split('/').pop() : '';
-  // shop.samsung.com/<site> redirects to www.samsung.com/<site> (IT, web and app alike)
-  const movedTo = expected.replace(/^shop\.samsung\.com\//, 'www.samsung.com/');
+
+  // Other URLs the link may land on
+  const accepted = [expected];
+  // shop.samsung.com/<site> → www.samsung.com/<site> (IT)
+  accepted.push(expected.replace(/^shop\.samsung\.com\//, 'www.samsung.com/'));
+  // samsungoffers.claims → promotions.my-samsung.com (UK)
+  if (/^(www\.)?samsungoffers\.claims\//.test(expected)) {
+    accepted.push('promotions.my-samsung.com/');
+  }
+  // Google ?p= → its help article (UK)
+  if (/^support\.google\.com\//.test(expected) && /[?&]p=/i.test(link.name)) {
+    accepted.push('support.google.com/');
+  }
+
+  // samsung.com/<site>/article/... opens as a PDF on images.samsung.com (HU)
+  const articleSite = expected.match(/^(?:www\.)?samsung\.com\/([a-z0-9_]+)\/article\//)?.[1];
+  const articlePdf = articleSite ? new RegExp(`images\\.samsung\\.com/.+/assets/${articleSite}/.+\\.pdf`, 'i') : undefined;
+
   const urlOpened = (pages: string[], appPage: string) =>
-    pages.some((page) => page.toLowerCase().includes(expected) || page.toLowerCase().includes(movedTo)) || (!!pdfName && appPage.toLowerCase() === pdfName);
+    pages.some((page) => accepted.some((url) => page.toLowerCase().includes(url)) || !!articlePdf?.test(page)) ||
+    (!!pdfName && appPage.toLowerCase() === pdfName);
+
   const pageIdsBefore = new Set((await getBrowserPages()).map((page) => page.id));
   await tapAtCoordinates(link.tapX, link.tapY);
 
@@ -569,10 +595,22 @@ async function clickLinkAndCheckRedirect(link: ScreenButton): Promise<LinkResult
   const deadline = Date.now() + 8000;
   while (Date.now() < deadline) {
     pages = await getNewPages(pageIdsBefore);
+
+    // A link opened in Chrome adds no WebView page: read the Chrome address bar (isExisting does not wait)
+    const bar = $('id=com.android.chrome:id/url_bar');
+    if (isUrl && !urlOpened(pages, '') && (await bar.isExisting())) {
+      const barText = (await bar.getText().catch(() => '')) || (await bar.getAttribute('text').catch(() => '')) || '';
+      const chromeUrl = barText.trim().split('?')[0];
+      if (chromeUrl) {
+        pages = [...pages, chromeUrl];
+      }
+    }
+
     // A WebView shows Back before its URL, so a URL link waits for the URL
     if (isUrl ? urlOpened(pages, '') : pages.length > 0) {
       break;
     }
+
     if (!isUrl || pdfName) {
       appPage = await getAppPageName();
       if (isUrl ? urlOpened(pages, appPage) : appPage) {
@@ -581,6 +619,7 @@ async function clickLinkAndCheckRedirect(link: ScreenButton): Promise<LinkResult
     }
     await driver.pause(500);
   }
+
   if (pages.length === 0 && !appPage) {
     appPage = await getAppPageName();
   }
