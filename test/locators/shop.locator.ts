@@ -335,7 +335,9 @@ export class ShopLocator {
       @content-desc = "diğer samsung uygulamaları" or
       @content-desc = "更多三星的app" or
       @content-desc = "các ứng dụng khác của samsung" or
-      @content-desc="apps   services"
+      @content-desc="apps   services" or
+      @content-desc="אפליקציות נוספות של samsung" or
+      @content-desc="その他のsamsungアプリ"
     ]`);
   }
 
@@ -578,7 +580,8 @@ export class ShopLocator {
       @content-desc = 'Üye ol' or
       @content-desc = '教育優惠7折起' or
       @content-desc = 'Samsung Education Shop' or
-      @content-desc = 'Education Offers'
+      @content-desc = 'Education Offers' or
+      @content-desc = 'educationショップ'
     ]
     | //android.widget.TextView[
       contains(@text, 'Eğitim İndirim Programı’na kaydolmak') or
