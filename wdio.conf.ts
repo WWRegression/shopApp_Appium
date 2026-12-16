@@ -104,7 +104,7 @@ export const config: WebdriverIO.Config = {
     // TC runner: failure screenshot at the moment of failure → errorShots/<SITE>_<test title>_<time>.png (errorShots/ is git-ignored)
     // Not for failures the screen can't explain (stock API, a previous TC's precondition), and at most 5 per TC in one run (FS: many SKUs)
     const reason = result.error?.message ?? '';
-    const tcKey = test.title.split(' [')[0];
+    const tcKey = test.title;
     const shots = (shotCount.get(tcKey) ?? 0) + 1;
     if (failed && !/Incomplete precondition|\[OutOfStock\]|\[OOS\]/i.test(reason) && shots <= 5) {
       shotCount.set(tcKey, shots);
